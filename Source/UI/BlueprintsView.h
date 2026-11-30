@@ -43,7 +43,7 @@ public:
         folderButton.setTooltip (library->getFolder().getFullPathName());
         folderButton.onClick = []
         {
-            auto folder = ls::BlueprintLibrary::getFolder();
+            auto folder = rc::BlueprintLibrary::getFolder();
             folder.createDirectory();
             folder.startAsProcess();
         };
@@ -158,7 +158,7 @@ private:
     }
 
     //==========================================================================
-    const ls::BlueprintLibrary::Blueprint* getSelected() const
+    const rc::BlueprintLibrary::Blueprint* getSelected() const
     {
         auto row = list.getSelectedRow();
         auto& all = library->getBlueprints();
@@ -186,10 +186,10 @@ private:
         juce::String text;
         text << b->name << "\n\n";
 
-        for (auto node : tree.getChildWithName (ls::ids::NODES))
+        for (auto node : tree.getChildWithName (rc::ids::NODES))
         {
-            auto isModule = node[ls::ids::type].toString() == "module";
-            text << ui::text ("•  ") << node[ls::ids::name].toString()
+            auto isModule = node[rc::ids::type].toString() == "module";
+            text << ui::text ("•  ") << node[rc::ids::name].toString()
                  << (isModule ? ui::text ("   (module)") : ui::text ("   (plugin)")) << "\n";
         }
 
@@ -232,7 +232,7 @@ private:
     }
 
     //==========================================================================
-    juce::SharedResourcePointer<ls::BlueprintLibrary> library;
+    juce::SharedResourcePointer<rc::BlueprintLibrary> library;
 
     juce::Label info;
     juce::ListBox list;

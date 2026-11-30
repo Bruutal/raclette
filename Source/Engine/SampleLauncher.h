@@ -15,7 +15,7 @@
         volume, sensibilité à la vélocité, note-off qui arrête le son, une seule voix.
       - La liste des samples, le texte et la couleur de la touche sont dans le modèle (la node).
 */
-namespace ls::modules
+namespace rc::modules
 {
     /** Un fichier décodé en mémoire (partagé entre les samples qui l'utilisent). */
     struct SampleAudio

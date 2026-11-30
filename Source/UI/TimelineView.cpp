@@ -5,7 +5,7 @@
 #include "Dialogs.h"
 #include "Strings.h"
 
-using namespace ls;
+using namespace rc;
 
 namespace
 {
@@ -327,7 +327,7 @@ public:
             owner.selectTrack (trackId);
     }
 
-    ls::Track track()   { return owner.show().getTrackById (trackId); }
+    rc::Track track()   { return owner.show().getTrackById (trackId); }
 
     const juce::String trackId;
 
@@ -429,7 +429,7 @@ public:
             owner.showAutomationLaneMenu (laneId);
     }
 
-    ls::AutomationLane lane()   { return owner.currentSong().getAutomationLaneById (laneId); }
+    rc::AutomationLane lane()   { return owner.currentSong().getAutomationLaneById (laneId); }
 
     const juce::String laneId;
 

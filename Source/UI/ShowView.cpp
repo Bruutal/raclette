@@ -2,7 +2,7 @@
 #include "Strings.h"
 #include "Dialogs.h"
 
-using namespace ls;
+using namespace rc;
 
 namespace
 {

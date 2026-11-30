@@ -13,7 +13,7 @@
 #include "Dialogs.h"
 #include <optional>
 
-using namespace ls;
+using namespace rc;
 
 namespace
 {
@@ -144,7 +144,7 @@ public:
     }
 
 private:
-    ls::Show& show()   { return engine.getShow(); }
+    rc::Show& show()   { return engine.getShow(); }
 
     void apply()
     {
@@ -197,10 +197,10 @@ public:
             slider->setRange (1, 32, 1);
         }
 
-        auto isRecorder = type == ls::modules::recorder;
+        auto isRecorder = type == rc::modules::recorder;
         if (isRecorder)
             inputs.setRange (0, 32, 1);   // un enregistreur peut n'enregistrer que du MIDI
-        midiInputs.setRange (0, ls::modules::RecorderModule::maxMidiInputs, 1);
+        midiInputs.setRange (0, rc::modules::RecorderModule::maxMidiInputs, 1);
 
         inputs.setValue (node.getModuleInputs(), juce::dontSendNotification);
         outputs.setValue (node.getModuleOutputs(), juce::dontSendNotification);
@@ -214,10 +214,10 @@ public:
         outputsLabel.setText ("Sorties", juce::dontSendNotification);
 
         // Seul le mixer a un nombre d'entrées réglable ; level n'a ni l'un ni l'autre.
-        inputs.setEnabled (type == ls::modules::mixer || type == ls::modules::recorder);
-        outputs.setEnabled (type == ls::modules::mixer || type == ls::modules::router || type == ls::modules::euclidean);
+        inputs.setEnabled (type == rc::modules::mixer || type == rc::modules::recorder);
+        outputs.setEnabled (type == rc::modules::mixer || type == rc::modules::router || type == rc::modules::euclidean);
 
-        if (type == ls::modules::euclidean)
+        if (type == rc::modules::euclidean)
             outputsLabel.setText ("Cercles", juce::dontSendNotification);
 
         apply.setButtonText ("Appliquer");
@@ -818,8 +818,8 @@ public:
         show().getUndoManager().beginNewTransaction();
 
         auto target = v != nullptr ? v->node
-                                   : show().addModuleNode (ls::modules::sampleLauncher,
-                                                           ls::modules::displayName (ls::modules::sampleLauncher),
+                                   : show().addModuleNode (rc::modules::sampleLauncher,
+                                                           rc::modules::displayName (rc::modules::sampleLauncher),
                                                            p - juce::Point<float> (padNodeWidth / 2.0f, 40.0f));
 
         for (auto& file : imported)
@@ -915,7 +915,7 @@ private:
 
     static bool isSamplePad (const RackNode& node)
     {
-        return node.isModule() && node.getModuleType() == ls::modules::sampleLauncher;
+        return node.isModule() && node.getModuleType() == rc::modules::sampleLauncher;
     }
 
     // Dimensions de la touche d'un Sample launcher, dessinée sous les broches
@@ -932,8 +932,8 @@ private:
         if (auto label = node.getPadLabel(); label.isNotEmpty())
             return label;
 
-        if (auto* launcher = dynamic_cast<ls::modules::SampleLauncherModule*> (engine.getProcessor (node.getId())))
-            return ls::midi::noteName (launcher->getNote()) + juce::String::fromUTF8 (" · ") + juce::String (launcher->getNote());
+        if (auto* launcher = dynamic_cast<rc::modules::SampleLauncherModule*> (engine.getProcessor (node.getId())))
+            return rc::midi::noteName (launcher->getNote()) + juce::String::fromUTF8 (" · ") + juce::String (launcher->getNote());
 
         return juce::String::fromUTF8 ("—");
     }
@@ -1163,7 +1163,7 @@ private:
 
             auto& flash = padFlash[v.node.getId()];
             auto& seen = padHits[v.node.getId()];
-            auto* launcher = dynamic_cast<ls::modules::SampleLauncherModule*> (engine.getProcessor (v.node.getId()));
+            auto* launcher = dynamic_cast<rc::modules::SampleLauncherModule*> (engine.getProcessor (v.node.getId()));
 
             if (launcher != nullptr && launcher->getHitCount() != seen)
             {
@@ -1470,8 +1470,8 @@ private:
             menu.addItem (ui::text ("Ouvrir l'éditeur"), ! stopped, false, [this, id] { owner.openEditor (id); });
 
             auto type = node.getModuleType();
-            auto configurable = type == ls::modules::mixer || type == ls::modules::router || type == ls::modules::level
-                                 || type == ls::modules::recorder || type == ls::modules::euclidean;
+            auto configurable = type == rc::modules::mixer || type == rc::modules::router || type == rc::modules::level
+                                 || type == rc::modules::recorder || type == rc::modules::euclidean;
 
             if (configurable)
                 menu.addItem (ui::text ("Configurer…"), [this, id]
@@ -1701,17 +1701,17 @@ RackView::RackView (ShowEngine& e) : engine (e)
     addAndMakeVisible (*snapshotsPanel);
 
     // Éditeur des macros (il a besoin du show : fourni ici)
-    ls::modules::MacroModule::editorFactory = [this] (ls::modules::MacroModule& module) -> juce::AudioProcessorEditor*
+    rc::modules::MacroModule::editorFactory = [this] (rc::modules::MacroModule& module) -> juce::AudioProcessorEditor*
     {
         return new MacroEditor (engine, module);
     };
 
-    ls::modules::RecorderModule::editorFactory = [this] (ls::modules::RecorderModule& module) -> juce::AudioProcessorEditor*
+    rc::modules::RecorderModule::editorFactory = [this] (rc::modules::RecorderModule& module) -> juce::AudioProcessorEditor*
     {
         return new RecorderEditor (engine, module);
     };
 
-    ls::modules::SampleLauncherModule::editorFactory = [this] (ls::modules::SampleLauncherModule& module) -> juce::AudioProcessorEditor*
+    rc::modules::SampleLauncherModule::editorFactory = [this] (rc::modules::SampleLauncherModule& module) -> juce::AudioProcessorEditor*
     {
         return new SampleLauncherEditor (engine, module);
     };
@@ -1730,9 +1730,9 @@ RackView::RackView (ShowEngine& e) : engine (e)
 
 RackView::~RackView()
 {
-    ls::modules::MacroModule::editorFactory = nullptr;
-    ls::modules::RecorderModule::editorFactory = nullptr;
-    ls::modules::SampleLauncherModule::editorFactory = nullptr;
+    rc::modules::MacroModule::editorFactory = nullptr;
+    rc::modules::RecorderModule::editorFactory = nullptr;
+    rc::modules::SampleLauncherModule::editorFactory = nullptr;
     engine.onNodeRemoved = nullptr;
     engine.removeChangeListener (this);
     listenedState.removeListener (this);
@@ -1853,17 +1853,17 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
 
     // Modules (petits identifiants : ceux des plugins sont bien plus grands), en deux
     // catégories : audio / utilitaires, et MIDI.
-    auto audioTypes = ls::modules::audioModuleTypes();
-    auto midiTypes = ls::modules::midiModuleTypes();
+    auto audioTypes = rc::modules::audioModuleTypes();
+    auto midiTypes = rc::modules::midiModuleTypes();
     juce::StringArray moduleTypes (audioTypes);
     moduleTypes.addArray (midiTypes);
 
     juce::PopupMenu modulesMenu, midiModulesMenu;
     for (int i = 0; i < audioTypes.size(); ++i)
-        modulesMenu.addItem (i + 1, ls::modules::displayName (audioTypes[i]));
+        modulesMenu.addItem (i + 1, rc::modules::displayName (audioTypes[i]));
 
     for (int i = 0; i < midiTypes.size(); ++i)
-        midiModulesMenu.addItem (audioTypes.size() + i + 1, ls::modules::displayName (midiTypes[i]));
+        midiModulesMenu.addItem (audioTypes.size() + i + 1, rc::modules::displayName (midiTypes[i]));
 
     menu.addSubMenu ("Ajouter un module", modulesMenu);
     menu.addSubMenu ("Ajouter un module MIDI", midiModulesMenu);
@@ -1913,7 +1913,7 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
         {
             auto& show = engine.getShow();
             show.getUndoManager().beginNewTransaction();
-            show.addModuleNode (moduleTypes[result - 1], ls::modules::displayName (moduleTypes[result - 1]), canvasPosition);
+            show.addModuleNode (moduleTypes[result - 1], rc::modules::displayName (moduleTypes[result - 1]), canvasPosition);
             return;
         }
 

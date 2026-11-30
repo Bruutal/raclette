@@ -25,7 +25,7 @@
 
 #include <juce_core/juce_core.h>
 
-namespace ls::macros
+namespace rc::macros
 {
     inline const juce::String transport ("transport"), part ("part"), entry ("entry"), snapshot ("snapshot"),
                               midi ("midi"), bypass ("bypass"), click ("click"), panic ("panic"), param ("param");

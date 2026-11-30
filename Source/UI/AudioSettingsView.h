@@ -9,7 +9,7 @@
     En ASIO, c'est le pilote qui fournit la liste des tailles acceptées.
     Certains pilotes n'en annoncent qu'une seule et imposent de passer par
     leur panneau de configuration : dans ce cas, on l'explique et on propose
-    d'ouvrir ce panneau directement depuis LiveStage.
+    d'ouvrir ce panneau directement depuis Raclette.
 */
 class BufferSizePanel : public juce::Component,
                         private juce::ChangeListener
@@ -126,7 +126,7 @@ private:
     {
         if (auto* device = deviceManager.getCurrentAudioDevice())
         {
-            // Avec certains pilotes, la fenêtre est modale : LiveStage attend sa fermeture.
+            // Avec certains pilotes, la fenêtre est modale : Raclette attend sa fermeture.
             if (device->showControlPanel())
             {
                 // Le pilote demande un redémarrage pour appliquer le changement.

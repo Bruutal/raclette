@@ -1,6 +1,6 @@
 #include "SequencerModules.h"
 
-namespace ls::modules
+namespace rc::modules
 {
     namespace
     {

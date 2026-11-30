@@ -19,8 +19,8 @@ AudioEngine::AudioEngine (juce::PropertiesFile& s) : settings (s)
 
     knownPlugins.addChangeListener (this);
 
-    // Scan hors processus : un plugin qui plante pendant son examen ne fait pas tomber LiveStage.
-    knownPlugins.setCustomScanner (std::make_unique<ls::scanning::OutOfProcessScanner>());
+    // Scan hors processus : un plugin qui plante pendant son examen ne fait pas tomber Raclette.
+    knownPlugins.setCustomScanner (std::make_unique<rc::scanning::OutOfProcessScanner>());
 
     // --- Périphériques ------------------------------------------------------------
     auto savedState = settings.getXmlValue (deviceStateKey);

@@ -43,7 +43,7 @@ public:
         // La node Console va être retirée (nouveau projet…) : on lâche ses paramètres avant.
         engine.addNodeRemovedCallback (this, [this] (const juce::String& nodeId)
         {
-            if (nodeId == ls::rack::console)
+            if (nodeId == rc::rack::console)
             {
                 content.strips.clear();
                 signature = {};
@@ -80,7 +80,7 @@ private:
     class Strip : public juce::Component
     {
     public:
-        Strip (ConsoleView& o, ls::modules::ConsoleModule& console, bool input, int physicalChannel, const juce::String& stripName)
+        Strip (ConsoleView& o, rc::modules::ConsoleModule& console, bool input, int physicalChannel, const juce::String& stripName)
             : owner (o), isInput (input), physical (physicalChannel)
         {
             name.setText (stripName, juce::dontSendNotification);
@@ -194,7 +194,7 @@ private:
 
         juce::StringArray paramIds() const
         {
-            using CM = ls::modules::ConsoleModule;
+            using CM = rc::modules::ConsoleModule;
 
             if (isInput)
                 return { CM::inputId (physical, "gain"), CM::inputId (physical, "mute"), CM::inputId (physical, "solo") };
@@ -252,9 +252,9 @@ private:
     //==========================================================================
     static constexpr int stripWidth = 78, sectionGap = 24;
 
-    ls::modules::ConsoleModule* getConsole()
+    rc::modules::ConsoleModule* getConsole()
     {
-        return dynamic_cast<ls::modules::ConsoleModule*> (engine.getProcessor (ls::rack::console));
+        return dynamic_cast<rc::modules::ConsoleModule*> (engine.getProcessor (rc::rack::console));
     }
 
     /** Canaux activés (indice physique) et noms des broches, d'un sens. */
@@ -272,7 +272,7 @@ private:
             if (active[i])
                 physical.push_back (i);
 
-        auto node = engine.getShow().getRackNodeById (inputs ? ls::rack::audioIn : ls::rack::audioOut);
+        auto node = engine.getShow().getRackNodeById (inputs ? rc::rack::audioIn : rc::rack::audioOut);
         if (node.isValid())
         {
             auto pins = engine.getPinInfo (node);
@@ -315,7 +315,7 @@ private:
             auto add = [this, console] (bool input, const std::vector<int>& channels, const juce::StringArray& names)
             {
                 for (size_t i = 0; i < channels.size(); ++i)
-                    if (channels[i] < ls::modules::ConsoleModule::numChannels)
+                    if (channels[i] < rc::modules::ConsoleModule::numChannels)
                         content.addAndMakeVisible (content.strips.add (new Strip (*this, *console, input, channels[i], names[(int) i])));
             };
 
@@ -363,7 +363,7 @@ private:
 
     void showStripMenu (Strip& strip)
     {
-        auto node = engine.getShow().getRackNodeById (ls::rack::console);
+        auto node = engine.getShow().getRackNodeById (rc::rack::console);
         auto ids = strip.paramIds();
         auto physical = strip.physical;
         auto isInput = strip.isInput;
@@ -377,10 +377,10 @@ private:
 
         auto learn = [this, area] (const juce::String& paramId)
         {
-            MidiLearnView::launch (engine, ls::rack::console, paramId, area);
+            MidiLearnView::launch (engine, rc::rack::console, paramId, area);
         };
 
-        using CM = ls::modules::ConsoleModule;
+        using CM = rc::modules::ConsoleModule;
         juce::PopupMenu menu;
 
         if (isInput)
@@ -398,7 +398,7 @@ private:
         menu.addSeparator();
         menu.addItem ("Rappeler par les snapshots", true, included, [this, ids, included]
         {
-            auto n = engine.getShow().getRackNodeById (ls::rack::console);
+            auto n = engine.getShow().getRackNodeById (rc::rack::console);
             if (n.isValid())
             {
                 engine.getShow().getUndoManager().beginNewTransaction();
@@ -408,7 +408,7 @@ private:
 
         menu.addItem (ui::text ("Revenir à 0 dB"), [this, levelId = strip.levelParamId()]
         {
-            if (auto* p = engine.findParameter (ls::rack::console, levelId))
+            if (auto* p = engine.findParameter (rc::rack::console, levelId))
                 p->setValueNotifyingHost (p->getDefaultValue());
         });
 

@@ -3,7 +3,7 @@
 
 namespace
 {
-    const std::vector<ls::transport::EntryTiming> noEntries;
+    const std::vector<rc::transport::EntryTiming> noEntries;
 }
 
 ShowGraph::ShowGraph()
@@ -57,7 +57,7 @@ void ShowGraph::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
 
     // Panique : la sortie MIDI de l'interface reçoit aussi les coupures.
     if (context.panic)
-        ls::playback::BlockContext::addPanicMessages (midi, 0);
+        rc::playback::BlockContext::addPanicMessages (midi, 0);
 
     // Console : sorties de l'interface, après le graphe
     for (int ch = 0; ch < juce::jmin (getTotalNumOutputChannels(), buffer.getNumChannels(), (int) Console::maxMapped); ++ch)
@@ -87,9 +87,9 @@ void ShowGraph::processGraph (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
 
         const auto& timings = compiled != nullptr ? compiled->entryTimings : noEntries;
 
-        context.numSegments = ls::transport::advance (transportState, timings, buffer.getNumSamples(),
+        context.numSegments = rc::transport::advance (transportState, timings, buffer.getNumSamples(),
                                                       context.sampleRate, context.segments,
-                                                      ls::playback::BlockContext::maxSegments);
+                                                      rc::playback::BlockContext::maxSegments);
         context.currentEntry = transportState.entry;
         positionSeconds = transportState.seconds;
 
@@ -140,7 +140,7 @@ void ShowGraph::applyLfos (int numSamples)
     auto blockSeconds = numSamples / context.sampleRate;
 
     // Position et tempo : ceux de la chanson en cours (début du bloc)
-    const ls::playback::CompiledSong* song = nullptr;
+    const rc::playback::CompiledSong* song = nullptr;
     double beat = 0.0, tempo = 120.0;
     bool playing = context.numSegments > 0;
 
@@ -148,16 +148,16 @@ void ShowGraph::applyLfos (int numSamples)
     {
         song = context.songOf (context.segments[0]);
         if (song != nullptr)
-            beat = ls::musical::secondsToBeat (song->tempo, context.segments[0].startSeconds);
+            beat = rc::musical::secondsToBeat (song->tempo, context.segments[0].startSeconds);
     }
     else if (auto index = context.songIndexOfEntry (context.currentEntry); index >= 0)
     {
         song = &context.show->songs[(size_t) index];
-        beat = ls::musical::secondsToBeat (song->tempo, positionSeconds);
+        beat = rc::musical::secondsToBeat (song->tempo, positionSeconds);
     }
 
     if (song != nullptr)
-        tempo = ls::musical::tempoAt (song->tempo, beat);
+        tempo = rc::musical::tempoAt (song->tempo, beat);
 
     for (size_t i = 0; i < lfos.size() && i < (size_t) maxLfos; ++i)
     {
@@ -180,7 +180,7 @@ void ShowGraph::applyLfos (int numSamples)
 
         phase -= std::floor (phase);
 
-        auto wave = ls::Lfo::waveAt ((ls::Lfo::Shape) lfo.shape, phase + lfo.phaseOffset);
+        auto wave = rc::Lfo::waveAt ((rc::Lfo::Shape) lfo.shape, phase + lfo.phaseOffset);
         auto value = juce::jlimit (0.0f, 1.0f, lfo.offset + lfo.amplitude * (wave + 1.0f) * 0.5f);
         lfoValues[i] = value;
 
@@ -211,13 +211,13 @@ int ShowGraph::snapshotInEffectAt (int entry, double seconds) const
     return result;
 }
 
-void ShowGraph::setCompiledShow (const ls::playback::CompiledShow* show)
+void ShowGraph::setCompiledShow (const rc::playback::CompiledShow* show)
 {
     const juce::SpinLock::ScopedLockType sl (lock);
     compiled = show;
 }
 
-ls::transport::State ShowGraph::getTransportState() const
+rc::transport::State ShowGraph::getTransportState() const
 {
     const juce::SpinLock::ScopedLockType sl (lock);
     return transportState;

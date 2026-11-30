@@ -7,7 +7,7 @@
 #include <map>
 #include <set>
 
-namespace ls::modules { class RecorderModule; class SampleLauncherModule; struct SampleAudio; }
+namespace rc::modules { class RecorderModule; class SampleLauncherModule; struct SampleAudio; }
 
 /**
     Fait vivre un Show dans le moteur audio.
@@ -45,7 +45,7 @@ public:
     juce::String collectMedia();
     juce::File getShowFile() const              { return showFile; }
 
-    ls::Show& getShow()                         { return *show; }
+    rc::Show& getShow()                         { return *show; }
 
     // --- Transport ------------------------------------------------------------
     /** Origine d'une commande. Deux appuis ne forment un « double appui » (sortie de boucle
@@ -84,11 +84,11 @@ public:
 
     /** Chanson affichée par la timeline : celle choisie dans l'onglet Show, et sinon
         celle qui joue. Elle suit automatiquement le transport quand il change de chanson. */
-    void     setFocusedSong (const ls::Song&);
-    ls::Song getFocusedSong() const;
+    void     setFocusedSong (const rc::Song&);
+    rc::Song getFocusedSong() const;
 
     /** Place la tête de lecture dans une chanson (devient la chanson courante). */
-    void setPositionInSong (const ls::Song&, double beatInSong);
+    void setPositionInSong (const rc::Song&, double beatInSong);
 
     // --- Fichiers audio -------------------------------------------------------
     juce::AudioFormatManager& getFormatManager()   { return formatManager; }
@@ -137,7 +137,7 @@ public:
         juce::String error;
     };
 
-    PinInfo getPinInfo (const ls::RackNode&);
+    PinInfo getPinInfo (const rc::RackNode&);
 
     /** Processeur d'une node (enveloppe de plugin ou node interne), nullptr s'il n'existe pas. */
     juce::AudioProcessor* getProcessor (const juce::String& nodeId);
@@ -149,7 +149,7 @@ public:
     void capturePluginState (const juce::String& nodeId);
 
     /** Activité des sorties d'une node (câbles animés du rack) ; nullptr si elle n'est pas mesurée. */
-    ls::metering::OutputMeter* getOutputMeter (const juce::String& nodeId);
+    rc::metering::OutputMeter* getOutputMeter (const juce::String& nodeId);
 
     // --- Paramètres (MIDI learn, et bientôt snapshots et automation) ------------
     /** Paramètres d'une node : bypass puis paramètres du plugin, ou ceux d'une node interne. */
@@ -172,7 +172,7 @@ public:
 
     // --- Snapshots ----------------------------------------------------------------
     /** Mémorise dans le snapshot la valeur actuelle de tous les paramètres du rack. */
-    void captureSnapshot (const ls::Snapshot&);
+    void captureSnapshot (const rc::Snapshot&);
 
     /** Rappel immédiat (appliqué par le moteur audio au bloc suivant). */
     void recallSnapshot (int index)             { audio.getGraph().snapshotRequest = index; }
@@ -193,7 +193,7 @@ public:
     struct RecordingInfo { juce::String trackId; double startBeat = 0.0; };
     std::vector<RecordingInfo> getActiveRecordings();
 
-    /** Dossier des enregistrements : à côté du projet, sinon dans Documents/LiveStage. */
+    /** Dossier des enregistrements : à côté du projet, sinon dans Documents/Raclette. */
     juce::File getRecordingFolder() const;
 
     // --- Enregistreur multipiste (module) ----------------------------------------------
@@ -259,10 +259,10 @@ public:
     void removeNodeRemovedCallback (void* owner)    { nodeRemovedCallbacks.erase (owner); }
 
 private:
-    void attach (std::unique_ptr<ls::Show>, const juce::File&);
+    void attach (std::unique_ptr<rc::Show>, const juce::File&);
     void compile();
     void syncRack();
-    std::unique_ptr<juce::AudioProcessor> createProcessor (const ls::RackNode&);
+    std::unique_ptr<juce::AudioProcessor> createProcessor (const rc::RackNode&);
     void removeGraphNode (const juce::String& nodeId);
     void syncNodeParameters();                      // modèle -> paramètres des nodes
     void pullParametersToModel();                   // paramètres modifiés en MIDI -> modèle
@@ -271,7 +271,7 @@ private:
     void updatePlayheadInfo();
 
     int      currentEntryIndex() const;     // indice brut du transport (setlist + prévisualisations)
-    ls::Song currentSong() const;
+    rc::Song currentSong() const;
     double   currentSeconds() const;
     int      currentPartIndex() const;
 
@@ -283,16 +283,16 @@ private:
     LoopTap lastLoopTap;
     bool isSecondTap (LoopCommand, Source, int expectedPending);
 
-    void compileAutomation (ls::playback::CompiledShow&);
+    void compileAutomation (rc::playback::CompiledShow&);
 
     // Enregistrement
     struct TrackTake
     {
         juce::String trackId, songId;
-        std::unique_ptr<ls::recording::TakeWriter> audio;
-        std::unique_ptr<ls::recording::MidiTake> midi;
+        std::unique_ptr<rc::recording::TakeWriter> audio;
+        std::unique_ptr<rc::recording::MidiTake> midi;
 
-        const ls::recording::TakePosition& position() const   { return audio != nullptr ? audio->position : midi->position; }
+        const rc::recording::TakePosition& position() const   { return audio != nullptr ? audio->position : midi->position; }
     };
 
     /** Session d'un enregistreur multipiste : ses fichiers, qui s'allongent d'un
@@ -303,7 +303,7 @@ private:
         std::vector<juce::File> files;                                       // un par entrée
         juce::StringArray names;
         std::vector<juce::int64> frames;                                     // longueur écrite (à l'arrêt)
-        std::vector<std::unique_ptr<ls::recording::TakeWriter>> writers;     // pendant l'enregistrement
+        std::vector<std::unique_ptr<rc::recording::TakeWriter>> writers;     // pendant l'enregistrement
         double sampleRate = 48000.0;
         int channels = 1;
         bool recording = false;
@@ -312,7 +312,7 @@ private:
         // Pistes MIDI (une par entrée MIDI) : messages datés depuis le début de la session
         std::vector<juce::File> midiFiles;
         juce::StringArray midiNames;
-        std::vector<std::vector<ls::recording::MidiEventAt>> midiEvents;
+        std::vector<std::vector<rc::recording::MidiEventAt>> midiEvents;
         juce::int64 midiFrames = 0;   // longueur des pistes MIDI (à l'arrêt)
 
         juce::int64 getLength() const
@@ -325,15 +325,15 @@ private:
     };
 
     juce::File uniqueRecordingFolder (const juce::String& wantedName) const;
-    void pauseRecorderSession (RecorderSession&, ls::modules::RecorderModule&);
-    void collectRecorderMidi (RecorderSession&, ls::modules::RecorderModule&);
-    static void writeMidiFile (const juce::File&, const std::vector<ls::recording::MidiEventAt>&, juce::int64 lengthFrames, double sampleRate);
-    static bool readMidiFile (const juce::File&, double sampleRate, std::vector<ls::recording::MidiEventAt>&, juce::int64& lengthFrames);
-    juce::StringArray recorderTrackNames (const ls::RackNode&, int numInputs) const;
+    void pauseRecorderSession (RecorderSession&, rc::modules::RecorderModule&);
+    void collectRecorderMidi (RecorderSession&, rc::modules::RecorderModule&);
+    static void writeMidiFile (const juce::File&, const std::vector<rc::recording::MidiEventAt>&, juce::int64 lengthFrames, double sampleRate);
+    static bool readMidiFile (const juce::File&, double sampleRate, std::vector<rc::recording::MidiEventAt>&, juce::int64& lengthFrames);
+    juce::StringArray recorderTrackNames (const rc::RackNode&, int numInputs) const;
 
     // Sample launcher : samples décodés, partagés (clé : chemin du fichier)
-    void syncSampleLauncher (const ls::RackNode&, ls::modules::SampleLauncherModule&);
-    std::map<juce::String, std::shared_ptr<const ls::modules::SampleAudio>> decodedSamples;
+    void syncSampleLauncher (const rc::RackNode&, rc::modules::SampleLauncherModule&);
+    std::map<juce::String, std::shared_ptr<const rc::modules::SampleAudio>> decodedSamples;
 
     void manageRecording();
     void prepareTakes();
@@ -348,10 +348,10 @@ private:
     juce::File makeTakeFile (const juce::String& songName, const juce::String& trackName) const;
 
     void updateConsoleChannelMap();   // canaux activés de l'interface -> console
-    void compileMidiClips (const ls::Song&, ls::playback::CompiledSong&, const ls::playback::CompiledShow&,
+    void compileMidiClips (const rc::Song&, rc::playback::CompiledSong&, const rc::playback::CompiledShow&,
                            const std::map<juce::String, int>& trackIndexById);
-    std::shared_ptr<ls::playback::EventStream> getStream (const ls::AudioEvent&);
-    std::shared_ptr<const ls::playback::ClickSample> getClickSample (const juce::String& path, bool accent);
+    std::shared_ptr<rc::playback::EventStream> getStream (const rc::AudioEvent&);
+    std::shared_ptr<const rc::playback::ClickSample> getClickSample (const juce::String& path, bool accent);
 
     // ValueTree::Listener : une modification du rack ne resynchronise que le graphe ;
     // toute autre modification recompile le show (ce qui resynchronise aussi le graphe).
@@ -366,7 +366,7 @@ private:
     bool needsCompile = false, needsRackSync = false, needsParamSync = false, needsLfoSync = false;
     bool snapshotsDirty = true;     // tables de snapshots à reconstruire à la prochaine compilation
     bool compiling = false;
-    std::shared_ptr<const std::vector<ls::playback::CompiledShow::SnapshotNode>> snapshotTables;
+    std::shared_ptr<const std::vector<rc::playback::CompiledShow::SnapshotNode>> snapshotTables;
     void buildSnapshotTables();
     void changeListenerCallback (juce::ChangeBroadcaster*) override;   // périphérique audio modifié
     void timerCallback() override;
@@ -375,18 +375,18 @@ private:
     juce::File workingDir;
     juce::AudioFormatManager formatManager;
 
-    std::unique_ptr<ls::Show> show;
+    std::unique_ptr<rc::Show> show;
     juce::File showFile;
 
     // Show compilé en service, et anciennes versions en attente de libération
-    std::shared_ptr<ls::playback::CompiledShow> compiled;
-    struct Retired { std::shared_ptr<ls::playback::CompiledShow> show; juce::uint32 time; };
+    std::shared_ptr<rc::playback::CompiledShow> compiled;
+    struct Retired { std::shared_ptr<rc::playback::CompiledShow> show; juce::uint32 time; };
     std::vector<Retired> retired;
 
     // Lecteurs réutilisés d'une compilation à l'autre (clé : événement + fichier + offset)
-    std::map<juce::String, std::shared_ptr<ls::playback::EventStream>> streams;
+    std::map<juce::String, std::shared_ptr<rc::playback::EventStream>> streams;
     std::set<juce::String> usedStreamKeys;      // clés utilisées par la compilation en cours
-    std::map<juce::String, std::shared_ptr<const ls::playback::ClickSample>> clickSamples;
+    std::map<juce::String, std::shared_ptr<const rc::playback::ClickSample>> clickSamples;
 
     // Graphe : identifiant de node du rack -> node du graphe
     using NodeID = juce::AudioProcessorGraph::NodeID;
@@ -398,7 +398,7 @@ private:
 
     PlayheadInfo playhead;
 
-    juce::TimeSliceThread recordThread { "LiveStage enregistrement" };
+    juce::TimeSliceThread recordThread { "Raclette enregistrement" };
     bool recordEnabled = false;
     std::vector<std::unique_ptr<TrackTake>> takes;
     juce::String takesSignature;

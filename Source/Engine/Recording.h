@@ -15,7 +15,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <juce_events/juce_events.h>
 
-namespace ls::recording
+namespace rc::recording
 {
     //==========================================================================
     /** Position d'une prise qui suit le transport (thread audio ; lue par l'interface). */

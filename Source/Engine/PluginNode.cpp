@@ -1,6 +1,6 @@
 #include "PluginNode.h"
 
-namespace ls::nodes
+namespace rc::nodes
 {
     namespace
     {

@@ -18,7 +18,7 @@
 #include <limits>
 #include <vector>
 
-namespace ls::musical
+namespace rc::musical
 {
     struct TimeSig
     {

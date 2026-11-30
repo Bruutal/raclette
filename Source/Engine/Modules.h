@@ -14,7 +14,7 @@
     (1 broche), selon sa configuration. Changer la configuration recrée le module
     en conservant ses réglages.
 */
-namespace ls::modules
+namespace rc::modules
 {
     // Types de modules (propriété moduleType du modèle)
     inline const juce::String level ("level"), mixer ("mixer"), router ("router"), midiFilter ("midiFilter"),

@@ -3,7 +3,7 @@
 #include "ShowGraph.h"
 #include "Recording.h"
 
-namespace ls::nodes
+namespace rc::nodes
 {
     //==========================================================================
     /** Paramètres dont la valeur de référence est aussi dans le modèle (volume de
@@ -192,7 +192,7 @@ namespace ls::nodes
     SyncedFloatParameter* makeVolumeParameter (const juce::String& id, const juce::String& name);
 
     //==========================================================================
-    /** Base des nodes internes de LiveStage : tout le code d'AudioProcessor
+    /** Base des nodes internes de Raclette : tout le code d'AudioProcessor
         sans intérêt pour nous (programmes, éditeur, état…). */
     class BasicNode : public juce::AudioProcessor
     {

@@ -181,8 +181,8 @@ public:
     }
 
 private:
-    ls::Show& show()    { return engine.getShow(); }
-    ls::Snapshot selected()   { return show().getSnapshot (list.getSelectedRow()); }
+    rc::Show& show()    { return engine.getShow(); }
+    rc::Snapshot selected()   { return show().getSnapshot (list.getSelectedRow()); }
 
     void attach()
     {

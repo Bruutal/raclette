@@ -263,7 +263,7 @@ private:
     /** Nouveau dossier de blueprints : proposer d'y copier ceux de l'ancien. */
     void offerBlueprintCopy (const juce::File& before, const juce::File& after)
     {
-        auto existing = before.findChildFiles (juce::File::findFiles, false, juce::String ("*") + ls::BlueprintLibrary::fileExtension);
+        auto existing = before.findChildFiles (juce::File::findFiles, false, rc::BlueprintLibrary::filePattern());
 
         if (existing.isEmpty())
         {
@@ -294,7 +294,7 @@ private:
     }
 
     //==========================================================================
-    juce::SharedResourcePointer<ls::BlueprintLibrary> library;   // relue quand son dossier change
+    juce::SharedResourcePointer<rc::BlueprintLibrary> library;   // relue quand son dossier change
 
     std::unique_ptr<FolderRow> projects, recordings, samples, blueprints;
     juce::ToggleButton recordingsNextToShow, samplesNextToShow, reopenLastShow;

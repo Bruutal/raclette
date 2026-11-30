@@ -2,9 +2,9 @@
 
 #include "Nodes.h"
 
-// LiveStage — PluginNode.h, révision 2 (TouchTracker)
+// Raclette — PluginNode.h, révision 2 (TouchTracker)
 
-namespace ls::nodes
+namespace rc::nodes
 {
     /**
         Enveloppe d'un plugin dans le graphe. Le plugin lui-même (AudioPluginInstance)

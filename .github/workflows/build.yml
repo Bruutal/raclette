@@ -16,7 +16,7 @@ jobs:
 
       # Le SDK ASIO n'est pas dans le dépôt : la CI compile sans ASIO.
       - name: Configure
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DLIVESTAGE_ENABLE_ASIO=OFF
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DRACLETTE_ENABLE_ASIO=OFF
 
       - name: Build
         run: cmake --build build --config Release --parallel

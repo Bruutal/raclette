@@ -9,7 +9,7 @@
 #include "../App/AppInfo.h"
 #include <juce_cryptography/juce_cryptography.h>   // MD5 : samples identiques
 
-using namespace ls;
+using namespace rc;
 
 namespace
 {
@@ -82,7 +82,7 @@ bool ShowEngine::saveShow (const juce::File& file)
         if (auto node = show->getRackNode (i); node.hasSavedState())
             capturePluginState (node.getId());
 
-    juce::ValueTree root (ids::LIVESTAGE);
+    juce::ValueTree root (ids::RACLETTE);
     root.setProperty (ids::version, 2, nullptr);
     root.appendChild (show->getState().createCopy(), nullptr);
 
@@ -2241,7 +2241,7 @@ juce::Array<juce::AudioProcessorParameter*> ShowEngine::getParameters (const juc
 
 juce::String ShowEngine::getParameterDisplayName (const juce::String& nodeId, juce::AudioProcessorParameter& p)
 {
-    // Deux bypass coexistent pour un plugin : celui de LiveStage (« Bypass », en tête)
+    // Deux bypass coexistent pour un plugin : celui de Raclette (« Bypass », en tête)
     // et celui du plugin lui-même, renommé ici pour les distinguer.
     if (auto* wrapper = dynamic_cast<nodes::PluginNode*> (getProcessor (nodeId)))
         if (&p == wrapper->getPlugin().getBypassParameter())

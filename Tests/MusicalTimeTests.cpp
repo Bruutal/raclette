@@ -1,5 +1,5 @@
 // Tests du calcul musical, sans dépendance externe.
-// Compilés par CMake (cible LiveStageTests) et lancés avec ctest.
+// Compilés par CMake (cible RacletteTests) et lancés avec ctest.
 
 #include "Model/MusicalTime.h"
 #include "Engine/TransportLogic.h"
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
-using namespace ls::musical;
+using namespace rc::musical;
 
 static int failures = 0;
 
@@ -136,7 +136,7 @@ int main()
 
     // --- Transport : enchaînement, boucle, arrêt à l'échantillon -------------
     {
-        using namespace ls::transport;
+        using namespace rc::transport;
         Segment seg[8];
 
         // A (1 s) enchaîne sur B (2 s, boucle) ; C (0.5 s, stop) isolé

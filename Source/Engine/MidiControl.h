@@ -47,7 +47,7 @@ public:
     }
 
     /** Rappel des snapshots par Program Change : PC n -> snapshot n (PC 0 = 1er snapshot ;
-        LiveStage affiche les valeurs MIDI brutes, 0 à 127). La demande est déposée dans
+        Raclette affiche les valeurs MIDI brutes, 0 à 127). La demande est déposée dans
         `target`, que le graphe consomme au bloc suivant. */
     void setProgramChangeRecall (bool enabled, int channel, const juce::String& device, std::atomic<int>* target)
     {

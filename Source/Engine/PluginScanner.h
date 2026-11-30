@@ -3,8 +3,8 @@
 /*
     Scan des plugins hors processus.
 
-    Chaque fichier de plugin est examiné par une copie de LiveStage lancée en arrière-plan
-    (« LiveStage --scan », sans fenêtre). Si un plugin plante, gèle ou affiche une erreur
+    Chaque fichier de plugin est examiné par une copie de Raclette lancée en arrière-plan
+    (« Raclette --scan », sans fenêtre). Si un plugin plante, gèle ou affiche une erreur
     pendant son examen, seule cette copie en pâtit : elle est relancée pour le plugin
     suivant, et le plugin fautif est mis sur liste noire. L'application principale ne
     charge un plugin que lorsqu'on l'ajoute au rack.
@@ -17,10 +17,10 @@
 #include <condition_variable>
 #include <mutex>
 
-namespace ls::scanning
+namespace rc::scanning
 {
     /** Identifiant passé en ligne de commande au processus de scan. */
-    inline const char* const processId = "livestage-plugin-scanner";
+    inline const char* const processId = "raclette-plugin-scanner";
 
     /** Durée maximale d'examen d'un fichier : au-delà, le plugin est considéré comme gelé. */
     constexpr int scanTimeoutMs = 60000;

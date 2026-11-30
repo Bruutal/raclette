@@ -74,11 +74,11 @@ public:
         shapeBox.addItem ("Sinus", 1);
         shapeBox.addItem (ui::text ("Carré"), 2);
         shapeBox.addItem ("Triangle", 3);
-        shapeBox.onChange = [this] { edit ([this] (ls::Lfo& l) { l.setShape ((ls::Lfo::Shape) (shapeBox.getSelectedId() - 1)); }); };
+        shapeBox.onChange = [this] { edit ([this] (rc::Lfo& l) { l.setShape ((rc::Lfo::Shape) (shapeBox.getSelectedId() - 1)); }); };
 
         modeBox.addItem (ui::text ("En temps (calé sur la chanson)"), 1);
         modeBox.addItem ("En Hz (libre)", 2);
-        modeBox.onChange = [this] { edit ([this] (ls::Lfo& l) { l.setSynced (modeBox.getSelectedId() == 1); }); };
+        modeBox.onChange = [this] { edit ([this] (rc::Lfo& l) { l.setSynced (modeBox.getSelectedId() == 1); }); };
 
         for (int i = 0; i < juce::numElementsInArray (cycles); ++i)
             cycleBox.addItem (ui::text (cycles[i].label), i + 1);
@@ -86,21 +86,21 @@ public:
         {
             auto index = cycleBox.getSelectedId() - 1;
             if (juce::isPositiveAndBelow (index, juce::numElementsInArray (cycles)))
-                edit ([index] (ls::Lfo& l) { l.setCycleBeats (cycles[index].beats); });
+                edit ([index] (rc::Lfo& l) { l.setCycleBeats (cycles[index].beats); });
         };
 
         setupSlider (hzSlider, 0.01, 40.0, 0.01, " Hz");
         hzSlider.setSkewFactorFromMidPoint (2.0);
-        hzSlider.onValueChange = [this] { edit ([this] (ls::Lfo& l) { l.setHz (hzSlider.getValue()); }, hzSlider); };
+        hzSlider.onValueChange = [this] { edit ([this] (rc::Lfo& l) { l.setHz (hzSlider.getValue()); }, hzSlider); };
 
         setupSlider (amplitudeSlider, 0.0, 100.0, 0.1, " %");
-        amplitudeSlider.onValueChange = [this] { edit ([this] (ls::Lfo& l) { l.setAmplitude ((float) amplitudeSlider.getValue() / 100.0f); }, amplitudeSlider); };
+        amplitudeSlider.onValueChange = [this] { edit ([this] (rc::Lfo& l) { l.setAmplitude ((float) amplitudeSlider.getValue() / 100.0f); }, amplitudeSlider); };
 
         setupSlider (offsetSlider, 0.0, 100.0, 0.1, " %");
-        offsetSlider.onValueChange = [this] { edit ([this] (ls::Lfo& l) { l.setOffset ((float) offsetSlider.getValue() / 100.0f); }, offsetSlider); };
+        offsetSlider.onValueChange = [this] { edit ([this] (rc::Lfo& l) { l.setOffset ((float) offsetSlider.getValue() / 100.0f); }, offsetSlider); };
 
         setupSlider (phaseSlider, 0.0, 360.0, 1.0, ui::text ("°"));
-        phaseSlider.onValueChange = [this] { edit ([this] (ls::Lfo& l) { l.setPhase ((float) phaseSlider.getValue() / 360.0f); }, phaseSlider); };
+        phaseSlider.onValueChange = [this] { edit ([this] (rc::Lfo& l) { l.setPhase ((float) phaseSlider.getValue() / 360.0f); }, phaseSlider); };
 
         shapeLabel.setText ("Forme", juce::dontSendNotification);
         modeLabel.setText (ui::text ("Fréquence"), juce::dontSendNotification);
@@ -255,7 +255,7 @@ private:
             g.setColour (juce::Colours::black.withAlpha (0.3f));
             g.fillRoundedRectangle (r, 6.0f);
 
-            auto lfo = owner != nullptr ? owner->selected() : ls::Lfo();
+            auto lfo = owner != nullptr ? owner->selected() : rc::Lfo();
             if (! lfo.isValid())
                 return;
 
@@ -272,7 +272,7 @@ private:
             for (int i = 0; i <= 200; ++i)
             {
                 auto p = i / 200.0;
-                auto w = ls::Lfo::waveAt (lfo.getShape(), p + lfo.getPhase());
+                auto w = rc::Lfo::waveAt (lfo.getShape(), p + lfo.getPhase());
                 auto v = juce::jlimit (0.0f, 1.0f, lfo.getOffset() + lfo.getAmplitude() * (w + 1.0f) * 0.5f);
                 auto point = juce::Point<float> (inner.getX() + inner.getWidth() * (float) p, toY (v));
 
@@ -366,7 +366,7 @@ private:
     };
 
     //==========================================================================
-    ls::Lfo selected()   { return engine.getShow().getLfoById (selectedId); }
+    rc::Lfo selected()   { return engine.getShow().getLfoById (selectedId); }
 
     template <typename Change>
     void edit (Change&& change, juce::Slider& slider)
@@ -403,9 +403,9 @@ private:
         s.onDragEnd = [this] { inGesture = false; };
     }
 
-    juce::String nodeTitle (const ls::RackNode& node)
+    juce::String nodeTitle (const rc::RackNode& node)
     {
-        if (node.getType() == ls::rack::track)
+        if (node.getType() == rc::rack::track)
         {
             auto track = engine.getShow().getTrackById (node.getTrackId());
             auto song = engine.getShow().getSongOfTrack (node.getTrackId());
@@ -416,7 +416,7 @@ private:
         return node.getName();
     }
 
-    juce::String targetTitle (const ls::Lfo::Target& target)
+    juce::String targetTitle (const rc::Lfo::Target& target)
     {
         auto node = engine.getShow().getRackNodeById (target.nodeId);
         auto* parameter = engine.findParameter (target.nodeId, target.paramId);

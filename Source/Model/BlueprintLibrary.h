@@ -3,16 +3,16 @@
 #include <juce_data_structures/juce_data_structures.h>
 #include <juce_events/juce_events.h>
 
-namespace ls
+namespace rc
 {
     /**
         Blueprints : des groupes de nodes du rack (plugins, modules, leurs réglages et les
         câbles qui les relient entre eux) enregistrés comme modèles réutilisables.
 
-        Ils vivent en dehors des projets, un fichier .lsblueprint par modèle, dans le dossier
+        Ils vivent en dehors des projets, un fichier .rcblueprint par modèle (anciens projets : .lsblueprint, toujours lus), dans le dossier
         de l'utilisateur :
-          - Windows : %APPDATA%\LiveStage\Blueprints
-          - macOS   : ~/Library/Application Support/LiveStage/Blueprints
+          - Windows : %APPDATA%\Raclette\Blueprints
+          - macOS   : ~/Library/Application Support/Raclette/Blueprints
         On peut donc les reprendre d'un projet à l'autre, ou les copier sur une autre machine.
 
         Une seule bibliothèque partagée par l'application (juce::SharedResourcePointer) ;
@@ -32,7 +32,11 @@ namespace ls
         BlueprintLibrary();
 
         static juce::File getFolder();
-        static constexpr const char* fileExtension = ".lsblueprint";
+        static constexpr const char* fileExtension = ".rcblueprint";
+        static constexpr const char* legacyFileExtension = ".lsblueprint";   // avant le renommage en Raclette : toujours lu
+
+        /** Motif de recherche : les deux extensions. */
+        static juce::String filePattern()   { return juce::String ("*") + fileExtension + ";*" + legacyFileExtension; }
 
         /** Relit le dossier (fichiers ajoutés ou retirés à la main). */
         void refresh();

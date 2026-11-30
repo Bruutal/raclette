@@ -1,4 +1,4 @@
-# LiveStage : notes pour Claude
+# Raclette : notes pour Claude
 
 Application de scène (live) : page Show façon Studio One + rack de nodes façon Gig Performer.
 C++20, **JUCE 8** uniquement, CMake. Cibles : Windows (Visual Studio 2026, preset `windows-2026`)
@@ -19,7 +19,9 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 
 ## Conventions de code
 - Chaînes non ASCII : toujours `ui::text ("…")` (UI/Strings.h), ou `juce::String::fromUTF8`.
-- Nom de l'application : `app::name()` (App/AppInfo.h), jamais « LiveStage » en dur dans un texte visible.
+- Nom de l'application : `app::name()` (App/AppInfo.h), jamais « Raclette » en dur dans un texte visible.
+- Espace de noms du projet : `rc::` (ancien nom du projet : LiveStage, à ne plus utiliser). Fichiers :
+  shows `.rcshow`, blueprints `.rcblueprint` ; les anciens `.lsshow` / `.lsblueprint` restent lisibles.
   Emplacements des fichiers : fonctions `app::…Folder()` (réglables dans Fichier › Préférences).
 - Modèle : un `juce::ValueTree` (Model/Show.h) est la seule source de vérité, avec UndoManager.
   Toute modification passe par le modèle ; `beginNewTransaction()` avant une action utilisateur.

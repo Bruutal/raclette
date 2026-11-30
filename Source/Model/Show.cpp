@@ -5,7 +5,7 @@
 #include <functional>
 #include <limits>
 
-namespace ls
+namespace rc
 {
     namespace
     {

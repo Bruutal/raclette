@@ -6,7 +6,7 @@
     Petits modules MIDI du rack : Volume vers CC, Vélocité vers CC, MIDI comp.
     Tous leurs réglages sont des paramètres ordinaires (MIDI learn, snapshots, automation).
 */
-namespace ls::modules
+namespace rc::modules
 {
     //==========================================================================
     /** Volume vers CC : le niveau de l'audio entrant pilote un CC.

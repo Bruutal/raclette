@@ -15,7 +15,8 @@
 
 namespace
 {
-    const juce::String showFilePattern ("*.lsshow");
+    // Shows : .rcshow ; ceux d'avant le renommage en Raclette (.lsshow) s'ouvrent toujours.
+    const juce::String showFilePattern ("*.rcshow;*.lsshow");
 }
 
 MainComponent::MainComponent (AppEngine& e)
@@ -245,7 +246,7 @@ void MainComponent::doSaveAs()
     if (start == juce::File())
     {
         app::projectsFolder().createDirectory();
-        start = app::projectsFolder().getChildFile (juce::File::createLegalFileName (showEngine.getShow().getName()) + ".lsshow");
+        start = app::projectsFolder().getChildFile (juce::File::createLegalFileName (showEngine.getShow().getName()) + ".rcshow");
     }
 
     chooser = std::make_unique<juce::FileChooser> ("Enregistrer le show", start, showFilePattern);
@@ -259,7 +260,7 @@ void MainComponent::doSaveAs()
                               if (file == juce::File())
                                   return;
 
-                              file = file.withFileExtension ("lsshow");
+                              file = file.withFileExtension ("rcshow");
 
                               if (showEngine.saveShow (file))
                                   appEngine.rememberShowFile (file);

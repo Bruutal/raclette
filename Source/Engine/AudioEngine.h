@@ -36,7 +36,7 @@ private:
     juce::AudioDeviceManager       deviceManager;
     juce::AudioPluginFormatManager pluginFormats;
     juce::KnownPluginList          knownPlugins;
-    juce::TimeSliceThread          diskThread { "LiveStage disque" };
+    juce::TimeSliceThread          diskThread { "Raclette disque" };
     std::unique_ptr<ShowGraph>     graph;
     juce::AudioProcessorPlayer     player;
     MidiControl                    midiControl;

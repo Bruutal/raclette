@@ -4,7 +4,7 @@
 #include "SampleLauncher.h"
 #include "Metering.h"
 
-namespace ls::modules
+namespace rc::modules
 {
     namespace
     {

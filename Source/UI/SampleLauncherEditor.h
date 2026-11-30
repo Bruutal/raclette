@@ -76,7 +76,7 @@ class SampleLauncherEditor : public juce::AudioProcessorEditor,
                              private juce::Timer
 {
 public:
-    SampleLauncherEditor (ShowEngine& e, ls::modules::SampleLauncherModule& m)
+    SampleLauncherEditor (ShowEngine& e, rc::modules::SampleLauncherModule& m)
         : AudioProcessorEditor (m), engine (e), module (m), nodeId (m.getNodeId())
     {
         title.setFont (juce::Font (juce::FontOptions (17.0f).withStyle ("Bold")));
@@ -268,7 +268,7 @@ public:
 private:
     static constexpr int rowHeight = 40;
 
-    ls::RackNode node()   { return engine.getShow().getRackNodeById (nodeId); }
+    rc::RackNode node()   { return engine.getShow().getRackNodeById (nodeId); }
 
     //==========================================================================
     /** La touche : clic = jouer (vélocité selon la hauteur du clic : fort en haut). */
@@ -489,12 +489,12 @@ private:
         if (auto label = node().getPadLabel(); label.isNotEmpty())
             return label;
 
-        return ls::midi::noteName (module.getNote()) + ui::text (" · ") + juce::String (module.getNote());
+        return rc::midi::noteName (module.getNote()) + ui::text (" · ") + juce::String (module.getNote());
     }
 
     void updateNoteName()
     {
-        noteName.setText (ls::midi::noteName ((int) noteSlider.getValue()), juce::dontSendNotification);
+        noteName.setText (rc::midi::noteName ((int) noteSlider.getValue()), juce::dontSendNotification);
         pad.repaint();
     }
 
@@ -566,7 +566,7 @@ private:
 
         juce::String signature;
         for (int i = 0; i < n.getNumSamples(); ++i)
-            signature << n.getSample (i).state[ls::ids::id].toString() << ";";
+            signature << n.getSample (i).state[rc::ids::id].toString() << ";";
 
         if (signature != rowsSignature)
         {
@@ -630,7 +630,7 @@ private:
     }
 
     ShowEngine& engine;
-    ls::modules::SampleLauncherModule& module;
+    rc::modules::SampleLauncherModule& module;
     const juce::String nodeId;
     juce::ValueTree listened;
     int lastHits = 0;

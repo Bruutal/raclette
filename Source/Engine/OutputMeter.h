@@ -3,7 +3,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include <atomic>
 
-namespace ls::metering
+namespace rc::metering
 {
     /** Activité des sorties d'une node, pour animer les câbles du rack.
 

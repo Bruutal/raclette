@@ -1,6 +1,6 @@
 #include "Nodes.h"
 
-namespace ls::nodes
+namespace rc::nodes
 {
     SyncedFloatParameter* makeVolumeParameter (const juce::String& id, const juce::String& name)
     {

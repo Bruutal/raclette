@@ -102,7 +102,7 @@
 #include "MusicalTime.h"
 #include <map>
 
-namespace ls
+namespace rc
 {
     enum class EndAction
     {

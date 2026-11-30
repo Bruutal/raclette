@@ -63,7 +63,7 @@ private:
     void insertBlueprint (const juce::File&, juce::Point<float> canvasPosition);
 
     /** La node est-elle affichée pour la chanson en cours ? */
-    bool isNodeShown (const ls::RackNode&);
+    bool isNodeShown (const rc::RackNode&);
     void updateSongLabel();
     juce::String shownSongId;
 
@@ -83,7 +83,7 @@ private:
     juce::TextButton addPluginButton, frameButton;
     juce::ToggleButton showAllToggle;
     juce::Label songLabel;
-    juce::SharedResourcePointer<ls::BlueprintLibrary> blueprints;   // partagée avec l'onglet Blueprints
+    juce::SharedResourcePointer<rc::BlueprintLibrary> blueprints;   // partagée avec l'onglet Blueprints
     std::unique_ptr<SnapshotsPanel> snapshotsPanel;
     std::unique_ptr<Canvas> canvas;
     juce::OwnedArray<PluginWindow> windows;

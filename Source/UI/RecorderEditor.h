@@ -27,7 +27,7 @@ class RecorderEditor : public juce::AudioProcessorEditor,
                        private juce::Timer
 {
 public:
-    RecorderEditor (ShowEngine& e, ls::modules::RecorderModule& m)
+    RecorderEditor (ShowEngine& e, rc::modules::RecorderModule& m)
         : AudioProcessorEditor (m), engine (e), module (m), nodeId (m.getNodeId()), thumbnailCache (32)
     {
         recordButton.setButtonText (ui::text ("● Enregistrer"));
@@ -72,11 +72,11 @@ public:
         // --- Nom du dossier ------------------------------------------------------------------
         nameLabel.setText ("Nom", juce::dontSendNotification);
         nameEditor.setTextToShowWhenEmpty (ui::text ("(nom + date par défaut)"), juce::Colours::white.withAlpha (0.35f));
-        nameEditor.setText (engine.getShow().getRackNodeById (nodeId).state[ls::ids::recorderName].toString(), false);
+        nameEditor.setText (engine.getShow().getRackNodeById (nodeId).state[rc::ids::recorderName].toString(), false);
         nameEditor.onTextChange = [this]
         {
             if (auto node = engine.getShow().getRackNodeById (nodeId); node.isValid())
-                node.state.setProperty (ls::ids::recorderName, nameEditor.getText().trim(), nullptr);
+                node.state.setProperty (rc::ids::recorderName, nameEditor.getText().trim(), nullptr);
         };
         nameEditor.onReturnKey = [this] { grabKeyboardFocus(); };
         nameEditor.setTooltip (ui::text ("Nom du dossier : utilisé à la création de la session, ou à « Fermer "
@@ -449,7 +449,7 @@ private:
     }
 
     ShowEngine& engine;
-    ls::modules::RecorderModule& module;
+    rc::modules::RecorderModule& module;
     const juce::String nodeId;
     ShowEngine::RecorderStatus status;
     juce::String message, thumbnailSignature, folderSignature;

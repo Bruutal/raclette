@@ -10,7 +10,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Version minimale de macOS")
 # Windows : runtime C++ statique, pour distribuer l'appli sans redistribuable VC++
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(LiveStage VERSION 1.0.0)
+project(Raclette VERSION 1.0.0)
 
 # ---------------------------------------------------------------------------
 # Identité de l'application : c'est ICI qu'on la renomme.
@@ -18,7 +18,8 @@ project(LiveStage VERSION 1.0.0)
 #   APP_COMPANY  éditeur (affiché dans les propriétés du .exe, menu macOS)
 #   APP_BUNDLE   identifiant unique inversé, sans espace ni accent (macOS : obligatoire)
 #   APP_ICON     image PNG carrée (1024 x 1024 conseillé) ; ignorée si le fichier n'existe pas
-# (« LiveStage » ci-dessous, dans juce_add_gui_app, n'est que le nom interne de la cible.)
+# (« Raclette » ci-dessous, dans juce_add_gui_app, est le nom interne de la cible CMake ;
+#  le nom affiché et le nom du .exe / .app viennent de APP_NAME.)
 # ---------------------------------------------------------------------------
 set(APP_NAME    "Raclette")
 set(APP_COMPANY "Brutal")
@@ -32,8 +33,8 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 # ---------------------------------------------------------------------------
 # Options du projet
 # ---------------------------------------------------------------------------
-option(LIVESTAGE_ENABLE_ASIO "Activer le support ASIO (Windows)" ON)
-option(LIVESTAGE_BUILD_TESTS "Compiler les tests unitaires" ON)
+option(RACLETTE_ENABLE_ASIO "Activer le support ASIO (Windows)" ON)
+option(RACLETTE_BUILD_TESTS "Compiler les tests unitaires" ON)
 set(ASIO_SDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libs/asiosdk" CACHE PATH "Dossier du SDK ASIO de Steinberg")
 
 # ---------------------------------------------------------------------------
@@ -54,16 +55,16 @@ if(NOT EXISTS "${JUCE_DIR}/CMakeLists.txt")
         "Lancez : git submodule add https://github.com/juce-framework/JUCE.git libs/JUCE (voir README.md)")
 endif()
 
-message(STATUS "LiveStage : JUCE utilisé depuis ${JUCE_DIR}")
+message(STATUS "Raclette : JUCE utilisé depuis ${JUCE_DIR}")
 add_subdirectory("${JUCE_DIR}" juce)
 
 # ---------------------------------------------------------------------------
 # Application
 # ---------------------------------------------------------------------------
 if(APPLE)
-    set(LIVESTAGE_HOST_AU TRUE)
+    set(RACLETTE_HOST_AU TRUE)
 else()
-    set(LIVESTAGE_HOST_AU FALSE)
+    set(RACLETTE_HOST_AU FALSE)
 endif()
 
 if(EXISTS "${APP_ICON}")
@@ -75,25 +76,25 @@ if(EXISTS "${APP_ICON}")
     # Les icônes déjà générées (.ico / .icns) plus anciennes que l'image sont effacées, pour que
     # JUCE les refabrique.
     file(GLOB_RECURSE _old_icons
-        "${CMAKE_CURRENT_BINARY_DIR}/LiveStage_artefacts/JuceLibraryCode/*.ico"
-        "${CMAKE_CURRENT_BINARY_DIR}/LiveStage_artefacts/JuceLibraryCode/*.icns")
+        "${CMAKE_CURRENT_BINARY_DIR}/Raclette_artefacts/JuceLibraryCode/*.ico"
+        "${CMAKE_CURRENT_BINARY_DIR}/Raclette_artefacts/JuceLibraryCode/*.icns")
     foreach(_icon IN LISTS _old_icons)
         if("${APP_ICON}" IS_NEWER_THAN "${_icon}")
             file(REMOVE "${_icon}")
         endif()
     endforeach()
-    message(STATUS "LiveStage : icône ${APP_ICON}")
+    message(STATUS "Raclette : icône ${APP_ICON}")
 else()
     set(APP_ICON_ARGS "")
-    message(STATUS "LiveStage : pas d'icône (${APP_ICON} absent)")
+    message(STATUS "Raclette : pas d'icône (${APP_ICON} absent)")
 endif()
 
-juce_add_gui_app(LiveStage
+juce_add_gui_app(Raclette
     PRODUCT_NAME                  "${APP_NAME}"
     COMPANY_NAME                  "${APP_COMPANY}"
     BUNDLE_ID                     "${APP_BUNDLE}"
     VERSION                       ${PROJECT_VERSION}
-    PLUGINHOST_AU                 ${LIVESTAGE_HOST_AU}
+    PLUGINHOST_AU                 ${RACLETTE_HOST_AU}
     ${APP_ICON_ARGS}
 
     # macOS : accès aux entrées audio
@@ -111,7 +112,7 @@ juce_add_gui_app(LiveStage
         com.apple.security.cs.allow-jit
         com.apple.security.cs.allow-unsigned-executable-memory)
 
-set(LIVESTAGE_SOURCES
+set(RACLETTE_SOURCES
     Source/Main.cpp
     Source/App/AppInfo.h
     Source/App/AppEngine.h
@@ -183,20 +184,20 @@ set(LIVESTAGE_SOURCES
     Source/UI/AudioSettingsView.h
     Source/UI/PluginsView.h)
 
-target_sources(LiveStage PRIVATE ${LIVESTAGE_SOURCES})
-source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${LIVESTAGE_SOURCES})
-target_include_directories(LiveStage PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+target_sources(Raclette PRIVATE ${RACLETTE_SOURCES})
+source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${RACLETTE_SOURCES})
+target_include_directories(Raclette PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
 
-target_compile_definitions(LiveStage PRIVATE
-    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:LiveStage,JUCE_PRODUCT_NAME>"
-    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:LiveStage,JUCE_VERSION>"
+target_compile_definitions(Raclette PRIVATE
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:Raclette,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:Raclette,JUCE_VERSION>"
     JUCE_PLUGINHOST_VST3=1
     JUCE_USE_MP3AUDIOFORMAT=1
     JUCE_USE_CURL=0
     JUCE_WEB_BROWSER=0
     JUCE_STRICT_REFCOUNTEDPOINTER=1)
 
-target_link_libraries(LiveStage
+target_link_libraries(Raclette
     PRIVATE
         juce::juce_audio_utils
         juce::juce_audio_processors
@@ -209,33 +210,33 @@ target_link_libraries(LiveStage
 if(MSVC)
     # /bigobj : les modules JUCE produisent de gros fichiers objets
     # /utf-8  : les sources contiennent des accents
-    target_compile_options(LiveStage PRIVATE /bigobj /utf-8 /MP)
+    target_compile_options(Raclette PRIVATE /bigobj /utf-8 /MP)
 endif()
 
 # ---------------------------------------------------------------------------
 # ASIO (Windows)
 # ---------------------------------------------------------------------------
-if(WIN32 AND LIVESTAGE_ENABLE_ASIO)
+if(WIN32 AND RACLETTE_ENABLE_ASIO)
     if(NOT EXISTS "${ASIO_SDK_DIR}/common/iasiodrv.h")
         message(FATAL_ERROR
             "SDK ASIO introuvable dans ${ASIO_SDK_DIR}.\n"
             "Téléchargez-le sur https://www.steinberg.net/developers/ et décompressez-le dans libs/asiosdk,\n"
-            "ou passez -DASIO_SDK_DIR=<chemin>, ou désactivez avec -DLIVESTAGE_ENABLE_ASIO=OFF.")
+            "ou passez -DASIO_SDK_DIR=<chemin>, ou désactivez avec -DRACLETTE_ENABLE_ASIO=OFF.")
     endif()
-    target_compile_definitions(LiveStage PRIVATE JUCE_ASIO=1)
-    target_include_directories(LiveStage PRIVATE "${ASIO_SDK_DIR}/common")
-    message(STATUS "LiveStage : ASIO activé (${ASIO_SDK_DIR})")
+    target_compile_definitions(Raclette PRIVATE JUCE_ASIO=1)
+    target_include_directories(Raclette PRIVATE "${ASIO_SDK_DIR}/common")
+    message(STATUS "Raclette : ASIO activé (${ASIO_SDK_DIR})")
 endif()
 
 # ---------------------------------------------------------------------------
 # Tests (C++ pur, sans JUCE : compilation en quelques secondes)
 # ---------------------------------------------------------------------------
-if(LIVESTAGE_BUILD_TESTS)
+if(RACLETTE_BUILD_TESTS)
     enable_testing()
-    add_executable(LiveStageTests Tests/MusicalTimeTests.cpp)
-    target_include_directories(LiveStageTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
+    add_executable(RacletteTests Tests/MusicalTimeTests.cpp)
+    target_include_directories(RacletteTests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
     if(MSVC)
-        target_compile_options(LiveStageTests PRIVATE /utf-8)
+        target_compile_options(RacletteTests PRIVATE /utf-8)
     endif()
-    add_test(NAME MusicalTime COMMAND LiveStageTests)
+    add_test(NAME MusicalTime COMMAND RacletteTests)
 endif()

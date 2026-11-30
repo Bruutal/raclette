@@ -2,10 +2,10 @@
 
 #include <juce_core/juce_core.h>
 
-namespace ls::ids
+namespace rc::ids
 {
     // Types de nœuds
-    inline const juce::Identifier LIVESTAGE ("LIVESTAGE");
+    inline const juce::Identifier RACLETTE ("RACLETTE");
     inline const juce::Identifier SHOW      ("SHOW");
     inline const juce::Identifier SONGS     ("SONGS");
     inline const juce::Identifier SONG      ("SONG");

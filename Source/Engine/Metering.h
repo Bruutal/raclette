@@ -4,7 +4,7 @@
 #include "SequencerModules.h"
 #include <type_traits>
 
-namespace ls::metering
+namespace rc::metering
 {
     /** Une node du graphe, mesurée en sortie : Metered<TrackNode>, Metered<PluginNode>…
         Elle reste un T (dynamic_cast vers T inchangé) ; ShowEngine la retrouve comme OutputMeter. */

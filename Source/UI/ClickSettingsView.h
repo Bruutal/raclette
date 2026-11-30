@@ -109,7 +109,7 @@ public:
     }
 
 private:
-    ls::ClickSettings click()     { return engine.getShow().getClick(); }
+    rc::ClickSettings click()     { return engine.getShow().getClick(); }
 
     template <typename Fn>
     void edit (Fn&& change)

@@ -21,18 +21,18 @@ namespace ui::nodeColours
     inline const juce::Colour missing     (0xffc0392b);
 
     /** Couleur par défaut d'une node, selon son type. */
-    inline juce::Colour defaultFor (const ls::RackNode& node)
+    inline juce::Colour defaultFor (const rc::RackNode& node)
     {
         auto type = node.getType();
 
-        if (type == ls::rack::plugin)   return plugin;
-        if (type == ls::rack::track)    return track;
-        if (type == ls::rack::click)    return click;
+        if (type == rc::rack::plugin)   return plugin;
+        if (type == rc::rack::track)    return track;
+        if (type == rc::rack::click)    return click;
 
-        if (type == ls::rack::module)
+        if (type == rc::rack::module)
         {
-            if (ls::modules::isMidiModule (node.getModuleType()))   return midiModule;
-            if (node.getModuleType() == ls::modules::sampleLauncher)  return samplePad;
+            if (rc::modules::isMidiModule (node.getModuleType()))   return midiModule;
+            if (node.getModuleType() == rc::modules::sampleLauncher)  return samplePad;
             return module;
         }
 
@@ -40,7 +40,7 @@ namespace ui::nodeColours
     }
 
     /** Couleur affichée : celle choisie, sinon celle du type. */
-    inline juce::Colour of (const ls::RackNode& node)
+    inline juce::Colour of (const rc::RackNode& node)
     {
         return node.hasCustomColour() ? node.getCustomColour() : defaultFor (node);
     }

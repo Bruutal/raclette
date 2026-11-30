@@ -5,7 +5,7 @@
 #include "OutputMeter.h"
 
 /**
-    Le graphe audio temps réel de LiveStage.
+    Le graphe audio temps réel de Raclette.
 
     C'est un juce::AudioProcessorGraph : il héberge des nodes (plugins VST3/AU,
     entrées/sorties hardware, pistes, clic, et bientôt les modules utilitaires)
@@ -41,7 +41,7 @@ public:
     Console console;
 
     /** Activité des entrées de l'interface (audio et MIDI), pour animer les câbles du rack. */
-    ls::metering::OutputMeter inputMeter;
+    rc::metering::OutputMeter inputMeter;
 
     /** LFO : calculés au début de chaque bloc, appliqués aux paramètres affectés. */
     struct Lfo
@@ -71,12 +71,12 @@ public:
     using juce::AudioProcessorGraph::processBlock;
 
     /** Contexte du bloc en cours : à lire uniquement depuis processBlock d'un node. */
-    const ls::playback::BlockContext& getBlockContext() const noexcept   { return context; }
+    const rc::playback::BlockContext& getBlockContext() const noexcept   { return context; }
 
     // --- Thread de l'interface ------------------------------------------------
-    void setCompiledShow (const ls::playback::CompiledShow*);
+    void setCompiledShow (const rc::playback::CompiledShow*);
 
-    ls::transport::State getTransportState() const;
+    rc::transport::State getTransportState() const;
     void play();
     void stop();
     void locate (int entry, double secondsInSong);
@@ -98,10 +98,10 @@ public:
 
 private:
     mutable juce::SpinLock lock;
-    const ls::playback::CompiledShow* compiled = nullptr;
-    ls::transport::State transportState;
+    const rc::playback::CompiledShow* compiled = nullptr;
+    rc::transport::State transportState;
 
-    ls::playback::BlockContext context;   // écrit et lu sur le thread audio uniquement
+    rc::playback::BlockContext context;   // écrit et lu sur le thread audio uniquement
     bool locatePending = false;           // un saut a eu lieu : appliquer le snapshot en vigueur
     std::atomic<int> currentSnapshot { -1 };
     std::atomic<int> panicRequests { 0 };

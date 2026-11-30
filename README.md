@@ -1,4 +1,4 @@
-# LiveStage
+# Raclette
 
 Outil de scène hybride : show page façon Studio One (setlist, chansons, sections, timeline)
 et rack de nodes façon Gig Performer. Basé sur **JUCE**, avec un moteur audio maison.
@@ -15,7 +15,7 @@ Windows (ASIO) et macOS (binaire universel Apple Silicon / Intel).
 
 ### JUCE
 
-LiveStage n'utilise plus Tracktion Engine, seulement JUCE. Méthode recommandée :
+Raclette n'utilise plus Tracktion Engine, seulement JUCE. Méthode recommandée :
 
 ```powershell
 git submodule add https://github.com/juce-framework/JUCE.git libs/JUCE
@@ -36,7 +36,7 @@ Puis supprimez le dossier `build` et relancez `cmake --preset windows-2026`.
 ### ASIO (Windows)
 
 Décompressez le SDK de Steinberg dans `libs/asiosdk`, de sorte que `libs/asiosdk/common/iasiodrv.h`
-existe. Autre emplacement : `-DASIO_SDK_DIR=<chemin>`. Sans ASIO : `-DLIVESTAGE_ENABLE_ASIO=OFF`.
+existe. Autre emplacement : `-DASIO_SDK_DIR=<chemin>`. Sans ASIO : `-DRACLETTE_ENABLE_ASIO=OFF`.
 
 ## Compilation
 
@@ -45,7 +45,7 @@ Windows avec Visual Studio 2026 :
 cmake --preset windows-2026
 cmake --build --preset windows-2026-debug
 ctest --test-dir build\windows-2026 -C Debug --output-on-failure
-.\build\windows-2026\LiveStage_artefacts\Debug\LiveStage.exe
+.\build\windows-2026\Raclette_artefacts\Debug\Raclette.exe
 ```
 
 Avec Visual Studio 2022 : mêmes commandes avec `windows` au lieu de `windows-2026`.
@@ -54,23 +54,23 @@ macOS (Apple Silicon) — sur un Mac avec Xcode et CMake installés :
 ```bash
 cmake --preset macos -DCMAKE_OSX_ARCHITECTURES=arm64   # sans l'option : binaire universel arm64 + Intel
 cmake --build --preset macos-release
-open build/macos/LiveStage_artefacts/Release/LiveStage.app
+open build/macos/Raclette_artefacts/Release/Raclette.app
 ```
 
 ## Personnaliser : nom, éditeur, icône
 
 Tout se règle en haut de `CMakeLists.txt` :
 ```cmake
-set(APP_NAME    "LiveStage")                    # nom affiché, nom du .exe / .app, dossier de données
-set(APP_COMPANY "VotreSociete")
-set(APP_BUNDLE  "com.votresociete.livestage")   # identifiant unique, sans espace ni accent
+set(APP_NAME    "Raclette")                     # nom affiché, nom du .exe / .app, dossier de données
+set(APP_COMPANY "Brutal")
+set(APP_BUNDLE  "com.brutal.raclette")         # identifiant unique, sans espace ni accent
 set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 ```
 - Icône : une image PNG carrée (1024 × 1024 conseillé) placée dans `Resources/Icon.png`. JUCE en
   tire l'icône Windows (.ico) et macOS (.icns).
 - Après une modification : relancer la configuration (`cmake --preset ...`), puis recompiler.
 - Changer `APP_NAME` change aussi le dossier de données (réglages, liste des plugins, blueprints) :
-  copier l'ancien dossier `%APPDATA%\LiveStage` (ou `~/Library/Application Support/LiveStage`)
+  copier l'ancien dossier `%APPDATA%\<ancien nom>` (ou `~/Library/Application Support/<ancien nom>`)
   sous le nouveau nom pour garder ses réglages.
 
 ## Ce que fait l'application
@@ -180,7 +180,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     MIDI en plus apparaissent sous la première (« MIDI 1 », « MIDI 2 »…). Un enregistreur peut
     n'avoir aucune entrée audio (seulement du MIDI). Un dossier rechargé relit aussi ses `.mid`.
   - fichiers dans « <projet> - Enregistrements » à côté du projet (sinon
-    Documents/LiveStage/Enregistrements) ; un dossier « <nom> <date> » par session multipiste.
+    Documents/<nom>/Enregistrements) ; un dossier « <nom> <date> » par session multipiste.
 - **Panique** (bouton de la barre de transport, Échap, menu Édition) : arrêt, et coupure de tout
   sur les 16 canaux (notes, son, sustain) dans les plugins, les pistes MIDI et la sortie MIDI de
   l'interface ; les tampons internes des plugins (queues de reverb, delay) sont vidés.
@@ -289,8 +289,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - Insérer : clic droit sur le fond (ou « + Plugin ») › section « Blueprints » : le groupe arrive
     à l'emplacement du clic, sélectionné, prêt à être déplacé et câblé. Annulable d'un coup.
   - Gérer : onglet **Blueprints** (renommer, supprimer vers la corbeille, ouvrir le dossier).
-  - Rangés hors des projets, un fichier `.lsblueprint` par modèle, dans
-    `%APPDATA%\LiveStage\Blueprints` (Windows) ou `~/Library/Application Support/LiveStage/Blueprints`
+  - Rangés hors des projets, un fichier `.rcblueprint` par modèle (les anciens `.lsblueprint` sont toujours lus), dans
+    `%APPDATA%\<nom>\Blueprints` (Windows) ou `~/Library/Application Support/<nom>/Blueprints`
     (macOS) : on peut les copier sur une autre machine (« Actualiser » relit le dossier).
 - **Paramètres et MIDI learn** :
   - tout réglage du rack est un paramètre : ceux des plugins, le bypass de chaque plugin,
@@ -339,7 +339,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 
   | Fichiers | Par défaut | Réglable |
   |---|---|---|
-  | Shows (`.lsshow`) | là où on les enregistre ; dossier proposé : `Documents/<nom>` | oui (dossier proposé) |
+  | Shows (`.rcshow` ; les anciens `.lsshow` s'ouvrent toujours) | là où on les enregistre ; dossier proposé : `Documents/<nom>` | oui (dossier proposé) |
   | Enregistrements (pistes, enregistreur multipiste) | `<show> - Enregistrements`, à côté du show ; show pas encore enregistré : `Documents/<nom>/Enregistrements` | oui : à côté du show ou dossier fixe |
   | Blueprints | `<données>/Blueprints` | oui (copie proposée des existants) |
   | Samples (Sample launcher) | `<show> - Samples`, à côté du show ; show pas encore enregistré : `Documents/<nom>/Samples` | oui : à côté du show ou dossier fixe |
@@ -348,7 +348,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 
   `<nom>` est le nom de l'application (APP_NAME). Un dossier choisi sur un disque absent est
   ignoré (retour à l'emplacement par défaut). « Rouvrir le dernier show au démarrage » se règle aussi ici.
-- Fichier `.lsshow`, annuler / rétablir, réouverture du dernier show.
+- Fichier `.rcshow` (anciens `.lsshow` lus), annuler / rétablir, réouverture du dernier show.
 
 ### Raccourcis
 
@@ -418,7 +418,7 @@ modèle à l'enregistrement et avant leur suppression (l'annulation les restaure
 
 - Au premier lancement de cette version, les réglages audio sont à refaire une fois
   (ils étaient auparavant stockés par Tracktion).
-- Scan des plugins **hors processus** : chaque fichier est examiné par une copie de LiveStage
+- Scan des plugins **hors processus** : chaque fichier est examiné par une copie de l'application
   lancée sans fenêtre. Un plugin qui la fait planter, ou qui la bloque plus d'une minute, est mis
   sur liste noire ; l'application continue. (Le débogueur de Visual Studio peut signaler ces
   copies : c'est normal.)
@@ -439,7 +439,7 @@ modèle à l'enregistrement et avant leur suppression (l'annulation les restaure
   « thru » pendant l'enregistrement).
 - Sample launcher : 32 voix au plus (la plus ancienne est volée), 10 minutes au plus par sample.
 - Valeurs MIDI affichées telles quelles, de 0 à 127 (Program Change, CC, notes), partout dans
-  LiveStage : « PC 0 » est le premier programme. Seuls les canaux restent numérotés de 1 à 16.
+  l'application : « PC 0 » est le premier programme. Seuls les canaux restent numérotés de 1 à 16.
 
 ## Feuille de route
 

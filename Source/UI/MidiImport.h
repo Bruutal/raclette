@@ -3,7 +3,7 @@
 #include <juce_audio_basics/juce_audio_basics.h>
 #include "../Model/Show.h"
 
-namespace ls::midiimport
+namespace rc::midiimport
 {
     inline bool isMidiFile (const juce::File& file)
     {
@@ -18,7 +18,7 @@ namespace ls::midiimport
     };
 
     /** Lit un fichier MIDI standard : toutes les pistes et tous les canaux sont fusionnés
-        (la piste MIDI de LiveStage a un seul canal de sortie). Notes, CC et Program Change
+        (la piste MIDI de Raclette a un seul canal de sortie). Notes, CC et Program Change
         sont gardés ; le tempo du fichier est ignoré : les positions sont lues en temps,
         et la chanson impose son propre tempo. */
     inline Result read (const juce::File& file)

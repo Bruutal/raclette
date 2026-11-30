@@ -7,7 +7,7 @@
     sur la position dans la chanson (le même passage donne toujours le même motif), et se
     taisent à l'arrêt. Leurs réglages sont lus sans verrou par le thread audio.
 */
-namespace ls::modules
+namespace rc::modules
 {
     //==========================================================================
     /** Horloge commune : pas réguliers en temps (noires), relâchement des notes, sauts. */

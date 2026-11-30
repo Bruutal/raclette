@@ -34,9 +34,9 @@ private:
     class SetlistModel;
     class PartsModel;
 
-    ls::Show& show()                       { return engine.getShow(); }
-    ls::Song  selectedSong();
-    ls::Part  selectedPart();
+    rc::Show& show()                       { return engine.getShow(); }
+    rc::Song  selectedSong();
+    rc::Part  selectedPart();
     void beginEdit()                       { show().getUndoManager().beginNewTransaction(); }
 
     void selectSong (const juce::String& songId, bool fromLibrary);

@@ -44,7 +44,7 @@ public:
 
         auto info = engine.getPlayheadInfo();
         auto& show = engine.getShow();
-        auto song = info.songIndex >= 0 ? show.getSong (info.songIndex) : ls::Song();
+        auto song = info.songIndex >= 0 ? show.getSong (info.songIndex) : rc::Song();
         auto area = getLocalBounds().reduced (32, 24);
         auto h = (float) getHeight();
 
@@ -139,7 +139,7 @@ private:
         }
     }
 
-    juce::String nextPartText (const ls::Song& song, const ShowEngine::PlayheadInfo& info)
+    juce::String nextPartText (const rc::Song& song, const ShowEngine::PlayheadInfo& info)
     {
         for (int i = 0; i < song.getNumParts(); ++i)
         {
@@ -171,7 +171,7 @@ private:
         return next.isValid() ? next.getName() : juce::String ("?");
     }
 
-    void paintTimeline (juce::Graphics& g, juce::Rectangle<int> bounds, const ls::Song& song, const ShowEngine::PlayheadInfo& info)
+    void paintTimeline (juce::Graphics& g, juce::Rectangle<int> bounds, const rc::Song& song, const ShowEngine::PlayheadInfo& info)
     {
         auto area = bounds.toFloat();
         g.setColour (juce::Colours::white.withAlpha (0.05f));

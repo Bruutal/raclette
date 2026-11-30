@@ -26,9 +26,9 @@
 #include <cmath>
 #include <vector>
 
-namespace ls::transport
+namespace rc::transport
 {
-    // Mêmes valeurs que ls::EndAction
+    // Mêmes valeurs que rc::EndAction
     enum EndActionValue { endStop = 0, endNextSong = 1, endLoop = 2 };
 
     // Sortie de boucle en attente

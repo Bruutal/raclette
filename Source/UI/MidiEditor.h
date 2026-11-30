@@ -60,8 +60,8 @@ private:
     enum class Drag { none, moveNotes, resizeNotes, lasso, velocity, controlPoint, keyboard };
 
     // --- Accès au modèle -------------------------------------------------------
-    ls::Song     song() const;
-    ls::MidiClip clip() const;
+    rc::Song     song() const;
+    rc::MidiClip clip() const;
     void reloadFromModel();
     void commit();                       // contenu local -> modèle
     void beginGesture();
@@ -78,7 +78,7 @@ private:
     double xToBeat (float x) const;
     float  pitchToY (int pitch) const;
     int    yToPitch (float y) const;
-    juce::Rectangle<float> noteBounds (const ls::midi::Note&) const;
+    juce::Rectangle<float> noteBounds (const rc::midi::Note&) const;
 
     double gridStep() const;             // en temps (noires) ; 0 = libre
     double snap (double clipBeat, const juce::ModifierKeys&, bool floorToCell = false) const;
@@ -88,8 +88,8 @@ private:
     int valueAtY (float y) const;        // 0-127 dans la ligne des contrôleurs
 
     // --- Dessin -------------------------------------------------------------------
-    void paintRuler (juce::Graphics&, const ls::Song&);
-    void paintGrid (juce::Graphics&, const ls::Song&, juce::Rectangle<int> area, bool rows);
+    void paintRuler (juce::Graphics&, const rc::Song&);
+    void paintGrid (juce::Graphics&, const rc::Song&, juce::Rectangle<int> area, bool rows);
     void paintNotes (juce::Graphics&);
     void paintKeyboard (juce::Graphics&);
     void paintVelocities (juce::Graphics&);
@@ -133,11 +133,11 @@ private:
     const juce::String songId, clipId;
     juce::ValueTree listenedState;
 
-    ls::midi::Content content;           // copie de travail (pas forcément triée)
+    rc::midi::Content content;           // copie de travail (pas forcément triée)
     std::vector<char> selection;         // parallèle à content.notes
     juce::String lastWritten;            // dernier contenu écrit par l'éditeur
     int selectedControl = -1;            // indice dans content.controls
-    int laneController = ls::midi::sustain;
+    int laneController = rc::midi::sustain;
 
     double pixelsPerBeat = 64.0, scrollBeat = 0.0;
     float  noteHeight = 12.0f, scrollY = 0.0f;
@@ -149,7 +149,7 @@ private:
     int anchorNote = -1;
     double downBeat = 0.0;
     int downPitch = 60;
-    std::vector<ls::midi::Note> originalNotes;
+    std::vector<rc::midi::Note> originalNotes;
     juce::Rectangle<float> lasso;
     std::vector<char> selectionBeforeLasso;
     float lastVelocityX = 0.0f;

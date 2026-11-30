@@ -17,7 +17,7 @@
 #include "../Model/MusicalTime.h"
 #include "TransportLogic.h"
 
-namespace ls::playback
+namespace rc::playback
 {
     //==========================================================================
     /** Lecture en streaming d'un événement audio, avec conversion de fréquence.

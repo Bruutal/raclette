@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "../App/AppInfo.h"
 
-namespace ls
+namespace rc
 {
     namespace
     {
@@ -25,7 +25,7 @@ namespace ls
     {
         blueprints.clear();
 
-        for (auto& file : getFolder().findChildFiles (juce::File::findFiles, false, juce::String ("*") + fileExtension))
+        for (auto& file : getFolder().findChildFiles (juce::File::findFiles, false, filePattern()))
         {
             auto tree = load (file);
             if (! tree.isValid())

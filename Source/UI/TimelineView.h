@@ -90,10 +90,10 @@ private:
     };
 
     // --- Accès ---------------------------------------------------------------
-    ls::Show& show()                        { return engine.getShow(); }
-    ls::Song  currentSong();
+    rc::Show& show()                        { return engine.getShow(); }
+    rc::Song  currentSong();
     int  numTracks()                        { auto s = currentSong(); return s.isValid() ? s.getNumTracks() : 0; }
-    ls::Track trackAt (int index)           { return currentSong().getTrack (index); }
+    rc::Track trackAt (int index)           { return currentSong().getTrack (index); }
     int  trackIndexOf (const juce::String& trackId);
     int  trackIndexAt (float y);
     void beginEdit()                        { show().getUndoManager().beginNewTransaction(); }
@@ -106,15 +106,15 @@ private:
     double xToBeat (float x) const;
     float  trackTop (int index) const;
     double visibleBeats() const;
-    EventGeometry geometryOf (const ls::Song&, const ls::AudioEvent&);
-    double snapBeat (const ls::Song&, double beat, const juce::ModifierKeys&) const;
+    EventGeometry geometryOf (const rc::Song&, const rc::AudioEvent&);
+    double snapBeat (const rc::Song&, double beat, const juce::ModifierKeys&) const;
     Hit hitTestAt (juce::Point<float>);
 
     // --- Dessin --------------------------------------------------------------
-    void paintRuler (juce::Graphics&, const ls::Song&);
-    void paintLanes (juce::Graphics&, const ls::Song&);
-    void paintEvent (juce::Graphics&, const ls::Song&, const ls::AudioEvent&);
-    void paintWaveform (juce::Graphics&, const ls::Song&, const ls::AudioEvent&, juce::Rectangle<float>);
+    void paintRuler (juce::Graphics&, const rc::Song&);
+    void paintLanes (juce::Graphics&, const rc::Song&);
+    void paintEvent (juce::Graphics&, const rc::Song&, const rc::AudioEvent&);
+    void paintWaveform (juce::Graphics&, const rc::Song&, const rc::AudioEvent&, juce::Rectangle<float>);
     void paintPlayhead (juce::Graphics&);
     juce::AudioThumbnail* getThumbnail (const juce::File&);
     double getFileLength (const juce::File&);
@@ -126,9 +126,9 @@ private:
     void showLaneMenu (double beat, const juce::String& trackId);
 
     // Clips MIDI
-    juce::Rectangle<float> midiClipBounds (const ls::Song&, const ls::MidiClip&);
-    void paintMidiClip (juce::Graphics&, const ls::Song&, const ls::MidiClip&);
-    const ls::midi::Content& contentOf (const ls::MidiClip&);
+    juce::Rectangle<float> midiClipBounds (const rc::Song&, const rc::MidiClip&);
+    void paintMidiClip (juce::Graphics&, const rc::Song&, const rc::MidiClip&);
+    const rc::midi::Content& contentOf (const rc::MidiClip&);
     void showMidiClipMenu (const juce::String& clipId);
     void addMidiClipAt (double beat, const juce::String& trackId);
     void openMidiEditor (const juce::String& clipId);
@@ -142,30 +142,30 @@ private:
     float contentHeight();
     float automationValueToY (int laneIndex, float value);
     float automationYToValue (int laneIndex, float y);
-    int   automationPointAt (int laneIndex, const std::vector<ls::automation::Point>&, juce::Point<float>);
-    void  paintAutomation (juce::Graphics&, const ls::Song&);
+    int   automationPointAt (int laneIndex, const std::vector<rc::automation::Point>&, juce::Point<float>);
+    void  paintAutomation (juce::Graphics&, const rc::Song&);
     void  showAddAutomationMenu();
     void  showAutomationLaneMenu (const juce::String& laneId);
     void  addAutomationLane (const juce::String& nodeId, const juce::String& paramId);
     bool  automationMouseDown (const juce::MouseEvent&);
     bool  automationDoubleClick (const juce::MouseEvent&);
-    juce::String nodeTitle (const ls::RackNode&);
-    juce::String automationTitle (const ls::AutomationLane&);
-    juce::AudioProcessorParameter* automationParameter (const ls::AutomationLane&);
+    juce::String nodeTitle (const rc::RackNode&);
+    juce::String automationTitle (const rc::AutomationLane&);
+    juce::AudioProcessorParameter* automationParameter (const rc::AutomationLane&);
 
     // Piste de contrôle
-    void paintControls (juce::Graphics&, const ls::Song&);
-    juce::Rectangle<float> controlTag (const ls::Song&, const ls::ControlEvent&, const ls::musical::SongTimeline&);
-    juce::String controlLabel (const ls::ControlEvent&);
+    void paintControls (juce::Graphics&, const rc::Song&);
+    juce::Rectangle<float> controlTag (const rc::Song&, const rc::ControlEvent&, const rc::musical::SongTimeline&);
+    juce::String controlLabel (const rc::ControlEvent&);
     juce::String controlAt (juce::Point<float>);
     void showControlCreateMenu (double beat);
     void showControlMenu (const juce::String& controlId);
 
     // Ligne « Snapshots » (ligne d'automation spéciale : les appels de snapshot de la chanson)
-    void paintSnapshotLane (juce::Graphics&, const ls::Song&, const ls::AutomationLane&, float top);
-    juce::Rectangle<float> snapshotTag (const ls::ControlEvent&, double beat, float top);
-    juce::String snapshotCallAt (const ls::Song&, float top, juce::Point<float>);
-    bool snapshotLaneMouseDown (const juce::MouseEvent&, const ls::Song&, const ls::AutomationLane&, float top);
+    void paintSnapshotLane (juce::Graphics&, const rc::Song&, const rc::AutomationLane&, float top);
+    juce::Rectangle<float> snapshotTag (const rc::ControlEvent&, double beat, float top);
+    juce::String snapshotCallAt (const rc::Song&, float top, juce::Point<float>);
+    bool snapshotLaneMouseDown (const juce::MouseEvent&, const rc::Song&, const rc::AutomationLane&, float top);
     void showSnapshotCallMenu (double beat, const juce::String& laneId);
     juce::String currentSnapshotName();
     void openControlEditor (const juce::String& controlId, juce::Rectangle<int> screenArea);
@@ -222,10 +222,10 @@ private:
     bool dragIsMidiClip = false;
     juce::String dragLaneId;
     int dragPoint = -1;
-    std::vector<ls::automation::Point> dragPoints;
+    std::vector<rc::automation::Point> dragPoints;
 
     // Clips MIDI : contenu lu une fois par modification (clé : identifiant du clip)
-    std::map<juce::String, std::pair<juce::String, ls::midi::Content>> clipContents;
+    std::map<juce::String, std::pair<juce::String, rc::midi::Content>> clipContents;
     std::unique_ptr<MidiEditorWindow> midiEditorWindow;
     std::unique_ptr<juce::AlertWindow> nameDialog;
 
