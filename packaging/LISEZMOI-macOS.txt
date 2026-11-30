@@ -1,0 +1,26 @@
+Raclette pour macOS (Apple Silicon et Intel, macOS 11 ou plus récent)
+=======================================================================
+
+Installation
+------------
+Glissez Raclette.app dans le dossier Applications.
+
+Le programme n'est pas signé par un certificat Apple : au premier lancement, macOS refuse de
+l'ouvrir (« Apple n'a pas pu confirmer… »). Pour l'autoriser, une seule fois :
+- Réglages Système > Confidentialité et sécurité, en bas : « Ouvrir quand même » ;
+- ou, dans le Terminal :
+      xattr -dr com.apple.quarantine /Applications/Raclette.app
+
+macOS demandera aussi l'accès au micro : acceptez, c'est ce qui permet d'utiliser les entrées
+de votre interface audio.
+
+Ensuite : onglet Audio / MIDI pour choisir l'interface, onglet Plugins pour scanner vos
+VST3 et Audio Units.
+
+Licence
+-------
+Raclette est un logiciel libre, sous licence GNU AGPL version 3 (voir LICENSE.txt) :
+vous pouvez l'utiliser, le copier, le modifier et le partager. Le code source est sur
+https://github.com/Bruutal/raclette
+
+Raclette utilise JUCE (https://juce.com), sous licence AGPLv3.

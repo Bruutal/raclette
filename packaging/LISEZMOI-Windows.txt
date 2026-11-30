@@ -1,0 +1,25 @@
+Raclette pour Windows
+=====================
+
+Installation
+------------
+Aucune : copiez le dossier Raclette où vous voulez (par exemple dans Documents) et lancez
+Raclette.exe. Rien d'autre à installer.
+
+Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur »
+(SmartScreen) : le programme n'est pas signé par un certificat payant. Cliquez sur
+« Informations complémentaires », puis « Exécuter quand même ».
+
+Ensuite : onglet Audio / MIDI pour choisir l'interface (ASIO conseillé), onglet Plugins pour
+scanner vos VST3.
+
+Licence
+-------
+Raclette est un logiciel libre, sous licence GNU AGPL version 3 (voir LICENSE.txt) :
+vous pouvez l'utiliser, le copier, le modifier et le partager. Le code source est sur
+https://github.com/Bruutal/raclette
+
+Raclette utilise :
+- JUCE (https://juce.com), sous licence AGPLv3 ;
+- le SDK ASIO de Steinberg, sous licence GPLv3.
+  ASIO est une technologie et une marque de Steinberg Media Technologies GmbH.

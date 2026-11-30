@@ -1,0 +1,138 @@
+# Publication d'une release : Windows (avec ASIO) et macOS (binaire universel).
+#
+#   Automatique : envoyer un tag de version, par exemple
+#       git tag v1.0.0
+#       git push origin v1.0.0
+#   -> compile sur les deux systèmes, puis crée la release « Raclette 1.0.0 » avec les deux zips.
+#
+#   Essai sans release : onglet Actions > « release » > Run workflow. Les zips sont alors
+#   téléchargeables en bas de la page de l'exécution (« Artifacts »), rien n'est publié.
+#
+# Le SDK ASIO n'est pas dans le dépôt : il est téléchargé chez Steinberg à chaque compilation
+# et utilisé sous sa licence GPLv3 (Raclette est publié sous AGPLv3, voir LICENSE).
+
+name: release
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # créer la release
+
+jobs:
+  #--------------------------------------------------------------------------
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Version du tag = version de CMakeLists.txt
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}".TrimStart('v')
+          $line = Select-String -Path CMakeLists.txt -Pattern 'project\(Raclette VERSION ([0-9.]+)\)'
+          $cmake = $line.Matches[0].Groups[1].Value
+          if ($tag -ne $cmake) {
+            Write-Error "Le tag v$tag ne correspond pas à la version de CMakeLists.txt ($cmake). Corrigez project(Raclette VERSION ...) puis refaites le tag."
+            exit 1
+          }
+
+      - name: SDK ASIO (téléchargé chez Steinberg)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://www.steinberg.net/asiosdk" -OutFile asiosdk.zip
+          Expand-Archive asiosdk.zip -DestinationPath asiosdk-download
+          $header = Get-ChildItem asiosdk-download -Recurse -Filter iasiodrv.h | Select-Object -First 1
+          if (-not $header) { Write-Error "SDK ASIO : iasiodrv.h introuvable dans l'archive."; exit 1 }
+          $sdk = $header.Directory.Parent.FullName
+          "ASIO_SDK=$sdk" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Configuration
+        run: cmake -B build -A x64 -DRACLETTE_ENABLE_ASIO=ON "-DASIO_SDK_DIR=${{ env.ASIO_SDK }}"
+
+      - name: Compilation
+        run: cmake --build build --config Release --parallel
+
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Paquet
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build -Recurse -Filter Raclette.exe | Where-Object { $_.FullName -match '\\Release\\' } | Select-Object -First 1
+          if (-not $exe) { Write-Error "Raclette.exe introuvable"; exit 1 }
+          New-Item -ItemType Directory -Force paquet/Raclette | Out-Null
+          Copy-Item $exe.FullName paquet/Raclette/
+          Copy-Item LICENSE paquet/Raclette/LICENSE.txt
+          Copy-Item packaging/LISEZMOI-Windows.txt paquet/Raclette/LISEZMOI.txt
+          Compress-Archive -Path paquet/Raclette -DestinationPath Raclette-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Raclette-windows
+          path: Raclette-windows.zip
+
+  #--------------------------------------------------------------------------
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configuration (binaire universel Apple Silicon + Intel)
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Compilation
+        run: cmake --build build --config Release --parallel -- CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO
+
+      - name: Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Paquet
+        run: |
+          app=$(find build -maxdepth 4 -name 'Raclette.app' -path '*Release*' | head -1)
+          if [ -z "$app" ]; then echo "Raclette.app introuvable"; exit 1; fi
+          # Signature « ad hoc » : sans certificat Apple, mais l'application est intègre
+          # (indispensable sur Apple Silicon, sinon macOS la déclare « endommagée »).
+          codesign --force --deep --sign - "$app"
+          mkdir -p paquet/Raclette
+          cp -R "$app" paquet/Raclette/
+          cp LICENSE paquet/Raclette/LICENSE.txt
+          cp packaging/LISEZMOI-macOS.txt paquet/Raclette/LISEZMOI.txt
+          ditto -c -k --keepParent paquet/Raclette Raclette-macos.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Raclette-macos
+          path: Raclette-macos.zip
+
+  #--------------------------------------------------------------------------
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ windows, macos ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+          merge-multiple: true
+
+      - name: Création de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mv zips/Raclette-windows.zip "zips/Raclette-${version}-windows.zip"
+          mv zips/Raclette-macos.zip   "zips/Raclette-${version}-macos.zip"
+          gh release create "$GITHUB_REF_NAME" zips/*.zip \
+            --title "Raclette ${version}" \
+            --notes-file packaging/NOTES-RELEASE.md \
+            --generate-notes

@@ -5,6 +5,8 @@ C++20, **JUCE 8** uniquement, CMake. Cibles : Windows (Visual Studio 2026, prese
 et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions : le lire d'abord.
 
 ## Échanges avec l'utilisateur
+- Logiciel libre (AGPLv3, fichier LICENSE), non commercial. Releases : tag `v…` -> `.github/workflows/release.yml`
+  (Windows avec ASIO téléchargé, macOS universel) ; la version du tag = `project(Raclette VERSION …)`.
 - Toujours répondre **en français**. Textes de l'interface en français.
 - L'utilisateur compile lui-même et renvoie les erreurs du compilateur (MSVC, messages en français).
 - Après une modification : mettre à jour le README (fonctions, raccourcis, points connus) et

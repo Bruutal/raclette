@@ -35,8 +35,10 @@ Puis supprimez le dossier `build` et relancez `cmake --preset windows-2026`.
 
 ### ASIO (Windows)
 
-Décompressez le SDK de Steinberg dans `libs/asiosdk`, de sorte que `libs/asiosdk/common/iasiodrv.h`
-existe. Autre emplacement : `-DASIO_SDK_DIR=<chemin>`. Sans ASIO : `-DRACLETTE_ENABLE_ASIO=OFF`.
+Décompressez le SDK de Steinberg (https://www.steinberg.net/asiosdk) dans `libs/asiosdk`, de sorte
+que `libs/asiosdk/common/iasiodrv.h` existe. Autre emplacement : `-DASIO_SDK_DIR=<chemin>`. Sans
+ASIO : `-DRACLETTE_ENABLE_ASIO=OFF`. Le SDK n'est pas versionné (`.gitignore`) : les releases le
+téléchargent elles-mêmes (voir **Publier une version**). Il est utilisé sous sa licence GPLv3.
 
 ## Compilation
 
@@ -56,6 +58,41 @@ cmake --preset macos -DCMAKE_OSX_ARCHITECTURES=arm64   # sans l'option : binaire
 cmake --build --preset macos-release
 open build/macos/Raclette_artefacts/Release/Raclette.app
 ```
+
+## Publier une version
+
+Tout se fait sur GitHub (`.github/workflows/release.yml`), sans rien compiler chez soi :
+
+1. Choisir le numéro dans `CMakeLists.txt` : `project(Raclette VERSION 1.1.0)`, commiter, pousser.
+2. Envoyer le tag correspondant (il doit être identique, sinon la release s'arrête avec un message) :
+   ```powershell
+   git tag v1.1.0
+   git push origin v1.1.0
+   ```
+3. Attendre une vingtaine de minutes (onglet **Actions** du dépôt) : GitHub compile Windows (avec ASIO,
+   SDK téléchargé chez Steinberg) et macOS (binaire universel), lance les tests, puis crée la release
+   « Raclette 1.1.0 » avec `Raclette-1.1.0-windows.zip` et `Raclette-1.1.0-macos.zip`. Chaque zip
+   contient le programme, `LICENSE.txt` et un `LISEZMOI.txt` (premier lancement, licence).
+
+Essai sans publier : **Actions › release › Run workflow** ; les zips sont téléchargeables en bas de
+la page de l'exécution (« Artifacts »). Une release ratée se supprime sur GitHub (page de la
+release › Delete), avec son tag : `git push --delete origin v1.1.0` puis `git tag -d v1.1.0`.
+
+Les programmes ne sont pas signés par un certificat payant : avertissement SmartScreen (Windows) et
+Gatekeeper (macOS) au premier lancement, expliqués dans le `LISEZMOI.txt`. Une release n'est visible
+par d'autres que si le dépôt est public.
+
+`.github/workflows/build.yml` vérifie à chaque `git push` (hors tags) que tout compile et que les
+tests passent, sans ASIO.
+
+## Licence
+
+Raclette est un logiciel libre, sous licence **GNU AGPL v3** (fichier `LICENSE`) : chacun peut
+l'utiliser, le copier, le modifier et le partager, à condition de partager aussi ses modifications
+sous la même licence. Composants utilisés :
+- **JUCE** (https://juce.com), sous licence AGPLv3 ;
+- **SDK ASIO** de Steinberg, sous licence GPLv3 (option ouverte de sa double licence).
+  ASIO est une technologie et une marque de Steinberg Media Technologies GmbH.
 
 ## Personnaliser : nom, éditeur, icône
 

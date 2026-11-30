@@ -1,6 +1,11 @@
+# Vérification à chaque envoi de code : ça compile, les tests passent (sans ASIO, plus rapide).
+# Les releases (avec ASIO) sont faites par release.yml, déclenché par un tag v…
 name: build
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ '**' ]   # pas les tags : release.yml s'en charge
+  pull_request:
 
 jobs:
   build:
@@ -14,7 +19,7 @@ jobs:
         with:
           submodules: recursive
 
-      # Le SDK ASIO n'est pas dans le dépôt : la CI compile sans ASIO.
+      # Le SDK ASIO n'est pas dans le dépôt : cette vérification compile sans ASIO.
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DRACLETTE_ENABLE_ASIO=OFF
 
