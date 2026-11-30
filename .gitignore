@@ -1,0 +1,7 @@
+build/
+libs/asiosdk/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store

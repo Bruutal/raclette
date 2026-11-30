@@ -1,0 +1,2 @@
+Placez ici l'icône de l'application : Icon.png, carrée, 1024 x 1024 pixels conseillé (fond transparent possible).
+Puis relancez la configuration CMake. Voir README, section « Personnaliser ».
