@@ -1,3 +1,25 @@
+# **OUI c'est vibe codé, me faites pas chier**
+
+Frustré que Presonu/Fender n'ait jamais ajouté l'automation à cette merveilleuse show page de Studio One, et insatisfait de la concurence (soit trop rigide, soit trop complexe, soit trop limitée), j'ai cédé aux sirènes de Claude et je lui ai demandé de développer le logiciel de mes rêves. Et comme j'aime prêter mes jouets, je vous présente le projet Raclette.
+
+### A qui s'adresse Raclette ?
+Aux musiciens de live qui ont besoin de :
+- Backing tracks
+- Traitements audio via VST
+- Une automation milimétrée, basée sur une timeline façon Reaper & Co
+- Un contrôle externe poussé via événements MIDI et/ou clavier
+- Gérer des changements de tempo, de signature, de bouclage/répétition de samples
+- Une gestion visuelle et intuitive des connexions entre les périphériques et les traitements
+- Enregistrer une performance en multipistes
+
+![alt text](image.png)
+
+![alt text](image-1.png)
+
+![alt text](image-2.png)
+
+La suite c'est Claude qui l'a écrite, et c'est sûrement super intéressant.
+
 # Raclette
 
 Outil de scène hybride : show page façon Studio One (setlist, chansons, sections, timeline)
