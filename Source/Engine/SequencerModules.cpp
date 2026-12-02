@@ -1,10 +1,11 @@
 #include "SequencerModules.h"
+#include "../App/Translation.h"
 
 namespace rc::modules
 {
     namespace
     {
-        juce::String utf8 (const char* text)   { return juce::String::fromUTF8 (text); }
+        juce::String utf8 (const char* text)   { return rc::tr (text); }   // texte visible, traduit
 
         // Batterie General MIDI : une note par ligne par défaut
         const int defaultDrumNotes[] = { 36, 38, 42, 46, 39, 45, 48, 49, 51, 37, 41, 43, 47, 50, 56, 54 };
@@ -93,7 +94,7 @@ namespace rc::modules
         for (auto& c : cells)
             c = 0;
 
-        enabled = new juce::AudioParameterBool (juce::ParameterID { "enabled", 1 }, "Actif", true);
+        enabled = new juce::AudioParameterBool (juce::ParameterID { "enabled", 1 }, rc::tr ("Actif"), true);
         addParameter (enabled);
     }
 
@@ -214,15 +215,15 @@ namespace rc::modules
                 resolutionBox.onChange = [this] { module.resolution = resolutionBox.getSelectedId() - 1; };
 
                 for (int c = 1; c <= 16; ++c)
-                    channelBox.addItem ("Canal " + juce::String (c), c);
+                    channelBox.addItem (rc::tr ("Canal ") + juce::String (c), c);
                 channelBox.setSelectedId (module.channel.load(), juce::dontSendNotification);
                 channelBox.onChange = [this] { module.channel = channelBox.getSelectedId(); };
 
-                enabledButton.setButtonText ("Actif");
+                enabledButton.setButtonText (rc::tr ("Actif"));
                 enabledAttachment = std::make_unique<juce::ButtonParameterAttachment> (*module.enabled, enabledButton);
 
-                for (auto [label, text] : { std::pair<juce::Label*, juce::String> { &rowsLabel, "Lignes" },
-                                            std::pair<juce::Label*, juce::String> { &stepsLabel, "Pas" },
+                for (auto [label, text] : { std::pair<juce::Label*, juce::String> { &rowsLabel, rc::tr ("Lignes") },
+                                            std::pair<juce::Label*, juce::String> { &stepsLabel, rc::tr ("Pas") },
                                             std::pair<juce::Label*, juce::String> { &resolutionLabel, utf8 ("Résolution") },
                                             std::pair<juce::Label*, juce::String> { &gateLabel, utf8 ("Durée") } })
                 {
@@ -423,7 +424,7 @@ namespace rc::modules
             circles[(size_t) i].note = defaultDrumNotes[i];
         }
 
-        enabled = new juce::AudioParameterBool (juce::ParameterID { "enabled", 1 }, "Actif", true);
+        enabled = new juce::AudioParameterBool (juce::ParameterID { "enabled", 1 }, rc::tr ("Actif"), true);
         addParameter (enabled);
     }
 
@@ -572,14 +573,14 @@ namespace rc::modules
                     addAndMakeVisible (s);
                 };
 
-                setup (steps, 1, EuclideanModule::maxSteps, circle.steps, "Pas ");
-                setup (pulses, 0, EuclideanModule::maxSteps, circle.pulses, "Coups ");
-                setup (rotation, -31, 31, circle.rotation, "Rot. ");
+                setup (steps, 1, EuclideanModule::maxSteps, circle.steps, rc::tr ("Pas "));
+                setup (pulses, 0, EuclideanModule::maxSteps, circle.pulses, rc::tr ("Coups "));
+                setup (rotation, -31, 31, circle.rotation, rc::tr ("Rot. "));
                 setup (note, 0, 127, circle.note, "Note ");
                 setup (velocity, 1, 127, circle.velocity, utf8 ("Vél. "));
 
                 for (int ch = 1; ch <= 16; ++ch)
-                    channel.addItem ("Canal " + juce::String (ch), ch);
+                    channel.addItem (rc::tr ("Canal ") + juce::String (ch), ch);
                 channel.setSelectedId (circle.channel.load(), juce::dontSendNotification);
                 channel.onChange = [this] { circle.channel = channel.getSelectedId(); };
                 addAndMakeVisible (channel);
@@ -674,7 +675,7 @@ namespace rc::modules
         public:
             explicit EuclideanEditor (EuclideanModule& m) : AudioProcessorEditor (m), module (m)
             {
-                enabledButton.setButtonText ("Actif");
+                enabledButton.setButtonText (rc::tr ("Actif"));
                 enabledAttachment = std::make_unique<juce::ButtonParameterAttachment> (*module.enabled, enabledButton);
                 addAndMakeVisible (enabledButton);
 

@@ -51,7 +51,7 @@ MainComponent::MainComponent (AppEngine& e)
 
     tabs.addTab ("Audio / MIDI", tabColour, new AudioSettingsView (appEngine), true);
     tabs.addTab ("Plugins",      tabColour, new PluginsView (appEngine),       true);
-    tabs.addTab ("Raccourcis",   tabColour, new ShortcutsView (commands),      true);
+    tabs.addTab (ui::text ("Raccourcis"),   tabColour, new ShortcutsView (commands),      true);
 
    #if JUCE_MAC
     juce::MenuBarModel::setMacMainMenu (this);    // barre de menus native macOS
@@ -122,7 +122,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 //==============================================================================
 juce::StringArray MainComponent::getMenuBarNames()
 {
-    return { "Fichier", ui::text ("Édition") };
+    return { ui::text ("Fichier"), ui::text ("Édition") };
 }
 
 juce::PopupMenu MainComponent::getMenuForIndex (int menuIndex, const juce::String&)
@@ -132,10 +132,10 @@ juce::PopupMenu MainComponent::getMenuForIndex (int menuIndex, const juce::Strin
 
     if (menuIndex == 0)
     {
-        menu.addItem (newShow,    "Nouveau show");
+        menu.addItem (newShow,    ui::text ("Nouveau show"));
         menu.addItem (openShow,   ui::text ("Ouvrir…"));
         menu.addSeparator();
-        menu.addItem (saveShow,   "Enregistrer");
+        menu.addItem (saveShow,   ui::text ("Enregistrer"));
         menu.addItem (saveShowAs, ui::text ("Enregistrer sous…"));
         menu.addSeparator();
         menu.addItem (collectMedia, ui::text ("Rassembler les médias…"));
@@ -144,7 +144,7 @@ juce::PopupMenu MainComponent::getMenuForIndex (int menuIndex, const juce::Strin
     }
     else if (menuIndex == 1)
     {
-        menu.addItem (undo, "Annuler",  um.canUndo());
+        menu.addItem (undo, ui::text ("Annuler"),  um.canUndo());
         menu.addItem (redo, ui::text ("Rétablir"), um.canRedo());
         menu.addSeparator();
         menu.addItem (panicMenu, ui::text ("Panique"));
@@ -208,7 +208,7 @@ void MainComponent::doOpen()
 {
     auto start = showEngine.getShowFile() != juce::File() ? showEngine.getShowFile() : app::projectsFolder();
 
-    chooser = std::make_unique<juce::FileChooser> ("Ouvrir un show", start, showFilePattern);
+    chooser = std::make_unique<juce::FileChooser> (ui::text ("Ouvrir un show"), start, showFilePattern);
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this] (const juce::FileChooser& fc)
@@ -249,7 +249,7 @@ void MainComponent::doSaveAs()
         start = app::projectsFolder().getChildFile (juce::File::createLegalFileName (showEngine.getShow().getName()) + ".rcshow");
     }
 
-    chooser = std::make_unique<juce::FileChooser> ("Enregistrer le show", start, showFilePattern);
+    chooser = std::make_unique<juce::FileChooser> (ui::text ("Enregistrer le show"), start, showFilePattern);
 
     chooser->launchAsync (juce::FileBrowserComponent::saveMode
                             | juce::FileBrowserComponent::canSelectFiles
@@ -303,7 +303,7 @@ void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommand
             info.addDefaultKeypress (juce::KeyPress::pageUpKey, {});
             break;
         case nextSong:
-            info.setInfo ("Chanson suivante", {}, transport, 0);
+            info.setInfo (ui::text ("Chanson suivante"), {}, transport, 0);
             info.addDefaultKeypress (juce::KeyPress::pageDownKey, {});
             break;
         case previousPart:
@@ -311,23 +311,23 @@ void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommand
             info.addDefaultKeypress (juce::KeyPress::leftKey, cmd);
             break;
         case nextPart:
-            info.setInfo ("Partie suivante", {}, transport, 0);
+            info.setInfo (ui::text ("Partie suivante"), {}, transport, 0);
             info.addDefaultKeypress (juce::KeyPress::rightKey, cmd);
             break;
         case toggleClick:
-            info.setInfo ("Clic (activer / couper)", {}, "Clic", 0);
+            info.setInfo (ui::text ("Clic (activer / couper)"), {}, ui::text ("Clic"), 0);
             info.addDefaultKeypress ('k', {});
             break;
         case toggleRecord:
-            info.setInfo ("Mode enregistrement", {}, transport, 0);
+            info.setInfo (ui::text ("Mode enregistrement"), {}, transport, 0);
             info.addDefaultKeypress ('r', cmd);
             break;
         case panic:
-            info.setInfo ("Panique", {}, ui::text ("Sécurité"), 0);
+            info.setInfo (ui::text ("Panique"), {}, ui::text ("Sécurité"), 0);
             info.addDefaultKeypress (juce::KeyPress::escapeKey, {});
             break;
         case toggleLive:
-            info.setInfo (ui::text ("Mode Live (plein écran)"), {}, "Affichage", 0);
+            info.setInfo (ui::text ("Mode Live (plein écran)"), {}, ui::text ("Affichage"), 0);
             info.addDefaultKeypress (juce::KeyPress::F11Key, {});
             break;
         default:

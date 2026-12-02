@@ -17,7 +17,7 @@ class BufferSizePanel : public juce::Component,
 public:
     explicit BufferSizePanel (juce::AudioDeviceManager& dm) : deviceManager (dm)
     {
-        title.setText ("Taille du buffer", juce::dontSendNotification);
+        title.setText (ui::text ("Taille du buffer"), juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (16.0f).withStyle ("Bold")));
 
         note.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.7f));
@@ -25,7 +25,7 @@ public:
 
         sizeBox.onChange = [this] { applyBufferSize (sizeBox.getSelectedId()); };
 
-        controlPanelButton.setButtonText ("Panneau du pilote");
+        controlPanelButton.setButtonText (ui::text ("Panneau du pilote"));
         controlPanelButton.onClick = [this] { openControlPanel(); };
 
         for (auto* c : std::initializer_list<juce::Component*> { &title, &sizeBox, &controlPanelButton, &note })

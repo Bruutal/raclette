@@ -70,6 +70,7 @@ jobs:
           Copy-Item $exe.FullName paquet/Raclette/
           Copy-Item LICENSE paquet/Raclette/LICENSE.txt
           Copy-Item packaging/LISEZMOI-Windows.txt paquet/Raclette/LISEZMOI.txt
+          Copy-Item packaging/README-Windows.txt paquet/Raclette/README.txt
           Compress-Archive -Path paquet/Raclette -DestinationPath Raclette-windows.zip
 
       - uses: actions/upload-artifact@v4
@@ -105,6 +106,7 @@ jobs:
           cp -R "$app" paquet/Raclette/
           cp LICENSE paquet/Raclette/LICENSE.txt
           cp packaging/LISEZMOI-macOS.txt paquet/Raclette/LISEZMOI.txt
+          cp packaging/README-macOS.txt paquet/Raclette/README.txt
           ditto -c -k --keepParent paquet/Raclette Raclette-macos.zip
 
       - uses: actions/upload-artifact@v4

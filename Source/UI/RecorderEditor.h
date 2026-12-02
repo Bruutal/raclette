@@ -52,7 +52,7 @@ public:
         };
 
         // --- Dossier : relire un ancien enregistrement ---------------------------------
-        folderLabel.setText ("Dossier", juce::dontSendNotification);
+        folderLabel.setText (ui::text ("Dossier"), juce::dontSendNotification);
         folderBox.setTextWhenNothingSelected (ui::text ("Choisir un enregistrement à relire…"));
         folderBox.onChange = [this]
         {
@@ -70,7 +70,7 @@ public:
         };
 
         // --- Nom du dossier ------------------------------------------------------------------
-        nameLabel.setText ("Nom", juce::dontSendNotification);
+        nameLabel.setText (ui::text ("Nom"), juce::dontSendNotification);
         nameEditor.setTextToShowWhenEmpty (ui::text ("(nom + date par défaut)"), juce::Colours::white.withAlpha (0.35f));
         nameEditor.setText (engine.getShow().getRackNodeById (nodeId).state[rc::ids::recorderName].toString(), false);
         nameEditor.onTextChange = [this]

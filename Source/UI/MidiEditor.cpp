@@ -43,7 +43,7 @@ MidiEditor::MidiEditor (ShowEngine& e, juce::String songToEdit, juce::String cli
 {
     titleLabel.setFont (juce::Font (juce::FontOptions (15.0f).withStyle ("Bold")));
 
-    gridLabel.setText ("Grille", juce::dontSendNotification);
+    gridLabel.setText (ui::text ("Grille"), juce::dontSendNotification);
     for (int i = 0; i < juce::numElementsInArray (gridChoices); ++i)
         gridBox.addItem (ui::text (gridChoices[i].label), i + 1);
     gridBox.setSelectedId (3, juce::dontSendNotification);   // 1/16
@@ -66,7 +66,7 @@ MidiEditor::MidiEditor (ShowEngine& e, juce::String songToEdit, juce::String cli
         }
     };
 
-    quantizeButton.setButtonText ("Quantifier");
+    quantizeButton.setButtonText (ui::text ("Quantifier"));
     quantizeButton.setTooltip (ui::text ("Aligne le début des notes sélectionnées (ou de toutes) sur la grille  (Q)"));
     quantizeButton.onClick = [this] { quantizeSelection(); };
 
@@ -788,9 +788,9 @@ void MidiEditor::mouseDown (const juce::MouseEvent& e)
         if (e.mods.isPopupMenu())
         {
             juce::PopupMenu menu;
-            menu.addItem ("Supprimer", [this] { deleteSelection(); });
-            menu.addItem ("Quantifier", [this] { quantizeSelection(); });
-            menu.addItem ("Dupliquer", [this] { duplicateSelection(); });
+            menu.addItem (ui::text ("Supprimer"), [this] { deleteSelection(); });
+            menu.addItem (ui::text ("Quantifier"), [this] { quantizeSelection(); });
+            menu.addItem (ui::text ("Dupliquer"), [this] { duplicateSelection(); });
             menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
             return;
         }
@@ -1325,7 +1325,7 @@ void MidiEditor::rebuildControllerBox()
         for (auto controller : commonControllers)
             controllerBox.addItem (label (controller), controllerToId (controller));
 
-        controllerBox.addSectionHeading ("Autres CC");
+        controllerBox.addSectionHeading (ui::text ("Autres CC"));
 
         for (int cc = 0; cc < 128; ++cc)
             if (std::find (std::begin (commonControllers), std::end (commonControllers), cc) == std::end (commonControllers))

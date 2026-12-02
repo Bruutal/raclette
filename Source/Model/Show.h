@@ -675,7 +675,16 @@ namespace rc
         void setPinName (bool isInput, const juce::String& key, const juce::String& name);
         juce::String getTrackId() const   { return state[ids::trackId]; }
 
-        juce::String getName() const      { return state[ids::name]; }
+        /** Nom affiché. Les nodes fixes (entrées / sorties de l'interface, clic, console) gardent
+            leur nom français dans le fichier du show et sont traduites ici, à l'affichage : un show
+            reste identique quelle que soit la langue. */
+        juce::String getName() const
+        {
+            auto type = getType();
+            auto fixed = type == rack::audioIn || type == rack::audioOut || type == rack::midiIn
+                      || type == rack::midiOut || type == rack::click || type == rack::console;
+            return fixed ? juce::translate (state[ids::name].toString()) : state[ids::name].toString();
+        }
         void setName (const juce::String&);
 
         juce::Point<float> getPosition() const { return { (float) state[ids::x], (float) state[ids::y] }; }

@@ -42,7 +42,7 @@ public:
             refresh();
         };
 
-        removeButton.setButtonText ("Supprimer");
+        removeButton.setButtonText (ui::text ("Supprimer"));
         removeButton.onClick = [this]
         {
             if (auto lfo = selected(); lfo.isValid())
@@ -59,7 +59,7 @@ public:
             if (auto lfo = selected(); lfo.isValid())
             {
                 auto id = lfo.getId();
-                ui::askForText (nameDialog, "Renommer le LFO", lfo.getName(), [this, id] (const juce::String& name)
+                ui::askForText (nameDialog, ui::text ("Renommer le LFO"), lfo.getName(), [this, id] (const juce::String& name)
                 {
                     if (auto l = engine.getShow().getLfoById (id); l.isValid())
                     {
@@ -71,13 +71,13 @@ public:
         };
 
         // --- Réglages -------------------------------------------------------------------
-        shapeBox.addItem ("Sinus", 1);
+        shapeBox.addItem (ui::text ("Sinus"), 1);
         shapeBox.addItem (ui::text ("Carré"), 2);
         shapeBox.addItem ("Triangle", 3);
         shapeBox.onChange = [this] { edit ([this] (rc::Lfo& l) { l.setShape ((rc::Lfo::Shape) (shapeBox.getSelectedId() - 1)); }); };
 
         modeBox.addItem (ui::text ("En temps (calé sur la chanson)"), 1);
-        modeBox.addItem ("En Hz (libre)", 2);
+        modeBox.addItem (ui::text ("En Hz (libre)"), 2);
         modeBox.onChange = [this] { edit ([this] (rc::Lfo& l) { l.setSynced (modeBox.getSelectedId() == 1); }); };
 
         for (int i = 0; i < juce::numElementsInArray (cycles); ++i)
@@ -102,13 +102,13 @@ public:
         setupSlider (phaseSlider, 0.0, 360.0, 1.0, ui::text ("°"));
         phaseSlider.onValueChange = [this] { edit ([this] (rc::Lfo& l) { l.setPhase ((float) phaseSlider.getValue() / 360.0f); }, phaseSlider); };
 
-        shapeLabel.setText ("Forme", juce::dontSendNotification);
+        shapeLabel.setText (ui::text ("Forme"), juce::dontSendNotification);
         modeLabel.setText (ui::text ("Fréquence"), juce::dontSendNotification);
         frequencyLabel.setText ("Cycle", juce::dontSendNotification);
         amplitudeLabel.setText ("Amplitude", juce::dontSendNotification);
         offsetLabel.setText ("Offset", juce::dontSendNotification);
         phaseLabel.setText ("Phase", juce::dontSendNotification);
-        targetsLabel.setText ("Cibles", juce::dontSendNotification);
+        targetsLabel.setText (ui::text ("Cibles"), juce::dontSendNotification);
 
         targetsLabel.setFont (juce::Font (juce::FontOptions (15.0f).withStyle ("Bold")));
 
@@ -325,7 +325,7 @@ private:
             rangeText.setJustificationType (juce::Justification::centredRight);
 
             removeButton.setButtonText (ui::text ("✕"));
-            removeButton.setTooltip ("Retirer cette cible");
+            removeButton.setTooltip (ui::text ("Retirer cette cible"));
             removeButton.onClick = [this]
             {
                 if (auto lfo = owner.selected(); lfo.isValid())

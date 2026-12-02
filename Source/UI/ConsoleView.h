@@ -356,7 +356,7 @@ private:
         };
 
         place (true, ui::text ("Entrées (") + juce::String (inputCount) + ")");
-        place (false, "Sorties (" + juce::String (outputCount) + ")");
+        place (false, ui::text ("Sorties (") + juce::String (outputCount) + ")");
 
         content.setSize (juce::jmax (x, viewport.getWidth()), height);
     }
@@ -385,18 +385,18 @@ private:
 
         if (isInput)
         {
-            menu.addItem ("MIDI learn : gain", [learn, physical] { learn (CM::inputId (physical, "gain")); });
-            menu.addItem ("MIDI learn : mute", [learn, physical] { learn (CM::inputId (physical, "mute")); });
-            menu.addItem ("MIDI learn : solo", [learn, physical] { learn (CM::inputId (physical, "solo")); });
+            menu.addItem (ui::text ("MIDI learn : gain"), [learn, physical] { learn (CM::inputId (physical, "gain")); });
+            menu.addItem (ui::text ("MIDI learn : mute"), [learn, physical] { learn (CM::inputId (physical, "mute")); });
+            menu.addItem (ui::text ("MIDI learn : solo"), [learn, physical] { learn (CM::inputId (physical, "solo")); });
         }
         else
         {
-            menu.addItem ("MIDI learn : volume", [learn, physical] { learn (CM::outputId (physical, "volume")); });
-            menu.addItem ("MIDI learn : mute",   [learn, physical] { learn (CM::outputId (physical, "mute")); });
+            menu.addItem (ui::text ("MIDI learn : volume"), [learn, physical] { learn (CM::outputId (physical, "volume")); });
+            menu.addItem (ui::text ("MIDI learn : mute"),   [learn, physical] { learn (CM::outputId (physical, "mute")); });
         }
 
         menu.addSeparator();
-        menu.addItem ("Rappeler par les snapshots", true, included, [this, ids, included]
+        menu.addItem (ui::text ("Rappeler par les snapshots"), true, included, [this, ids, included]
         {
             auto n = engine.getShow().getRackNodeById (rc::rack::console);
             if (n.isValid())

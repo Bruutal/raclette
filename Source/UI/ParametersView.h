@@ -52,8 +52,8 @@ public:
             node.setSnapshotExcluded (! nodeInSnapshots.getToggleState());
         };
 
-        includeAllButton.setButtonText ("Tout inclure");
-        excludeAllButton.setButtonText ("Tout exclure");
+        includeAllButton.setButtonText (ui::text ("Tout inclure"));
+        excludeAllButton.setButtonText (ui::text ("Tout exclure"));
         includeAllButton.setTooltip (ui::text ("Coche « Snap. » pour les paramètres affichés (tient compte de la recherche)"));
         excludeAllButton.setTooltip (ui::text ("Décoche « Snap. » pour les paramètres affichés (tient compte de la recherche)"));
         includeAllButton.onClick = [this] { setVisibleInSnapshots (true); };

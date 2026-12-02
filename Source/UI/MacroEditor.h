@@ -23,22 +23,22 @@ public:
         title.setFont (juce::Font (juce::FontOptions (17.0f).withStyle ("Bold")));
 
         triggersLabel.setText (ui::text ("Déclencheurs"), juce::dontSendNotification);
-        actionsLabel.setText ("Actions (dans l'ordre)", juce::dontSendNotification);
+        actionsLabel.setText (ui::text ("Actions (dans l'ordre)"), juce::dontSendNotification);
         for (auto* l : { &triggersLabel, &actionsLabel })
             l->setFont (juce::Font (juce::FontOptions (14.0f).withStyle ("Bold")));
 
         // --- Touche -------------------------------------------------------------------
-        keyLabel.setText ("Touche", juce::dontSendNotification);
+        keyLabel.setText (ui::text ("Touche"), juce::dontSendNotification);
         keyButton.setButtonText (ui::text ("Définir…"));
         keyButton.onClick = [this] { startKeyCapture(); };
-        keyClearButton.setButtonText ("Effacer");
+        keyClearButton.setButtonText (ui::text ("Effacer"));
         keyClearButton.onClick = [this] { setNodeProperty (rc::ids::keyTrigger, juce::String()); };
 
         // --- MIDI ---------------------------------------------------------------------
         midiLabel.setText ("MIDI", juce::dontSendNotification);
-        midiTypeBox.addItem ("Aucun", 1);
+        midiTypeBox.addItem (ui::text ("Aucun"), 1);
         midiTypeBox.addItem ("Note", 2);
-        midiTypeBox.addItem ("CC (appui)", 3);
+        midiTypeBox.addItem (ui::text ("CC (appui)"), 3);
         midiTypeBox.addItem ("Program Change", 4);
         midiTypeBox.onChange = [this]
         {
@@ -52,9 +52,9 @@ public:
         midiNumber.setRange (0, 127, 1);
         midiNumber.onValueChange = [this] { setNodeProperty (rc::ids::triggerNumber, (int) midiNumber.getValue()); };
 
-        midiChannelBox.addItem ("Tous canaux", 1);
+        midiChannelBox.addItem (ui::text ("Tous canaux"), 1);
         for (int c = 1; c <= 16; ++c)
-            midiChannelBox.addItem ("Canal " + juce::String (c), c + 1);
+            midiChannelBox.addItem (ui::text ("Canal ") + juce::String (c), c + 1);
         midiChannelBox.onChange = [this] { setNodeProperty (rc::ids::triggerChannel, midiChannelBox.getSelectedId() - 1); };
 
         midiHint.setText (ui::text ("Le MIDI arrive par l'entrée MIDI du module : câblez-y une entrée MIDI dans le rack. "
@@ -213,14 +213,14 @@ private:
                 juce::StringArray texts, values;
                 for (auto& op : rc::macros::transportOps)
                 {
-                    texts.add (juce::String::fromUTF8 (op.label));
+                    texts.add (ui::text (op.label));
                     values.add (op.id);
                 }
                 addCombo (combo1, rc::ids::argA, texts, values);
             }
             else if (kind == rc::macros::part)
             {
-                addNumber (number1, rc::ids::argA, 1, 99, "Partie ");
+                addNumber (number1, rc::ids::argA, 1, 99, ui::text ("Partie "));
             }
             else if (kind == rc::macros::entry)
             {
@@ -243,14 +243,14 @@ private:
                 juce::StringArray channels, channelValues;
                 for (int c = 1; c <= 16; ++c)
                 {
-                    channels.add ("Canal " + juce::String (c));
+                    channels.add (ui::text ("Canal ") + juce::String (c));
                     channelValues.add (juce::String (c));
                 }
                 addCombo (combo2, rc::ids::argB, channels, channelValues);
                 addNumber (number1, rc::ids::argC, 0, 127, ui::text ("N° "));
 
                 if (action[rc::ids::argA].toString() != "pc")
-                    addNumber (number2, rc::ids::argD, 0, 127, "Val. ");
+                    addNumber (number2, rc::ids::argD, 0, 127, ui::text ("Val. "));
             }
             else if (kind == rc::macros::bypass)
             {
@@ -263,11 +263,11 @@ private:
                     }
 
                 addCombo (combo1, rc::ids::argA, texts, values);
-                addCombo (combo2, rc::ids::argB, { "Bypass", "Actif", "Basculer" }, { "on", "off", "toggle" });
+                addCombo (combo2, rc::ids::argB, { "Bypass", ui::text ("Actif"), ui::text ("Basculer") }, { "on", "off", "toggle" });
             }
             else if (kind == rc::macros::click)
             {
-                addCombo (combo1, rc::ids::argA, { "Activer", "Couper", "Basculer" }, { "on", "off", "toggle" });
+                addCombo (combo1, rc::ids::argA, { ui::text ("Activer"), ui::text ("Couper"), ui::text ("Basculer") }, { "on", "off", "toggle" });
             }
             else if (kind == rc::macros::param)
             {
@@ -432,11 +432,11 @@ private:
         if (kind == rc::macros::transport) return "Transport";
         if (kind == rc::macros::part)      return ui::text ("Aller à la partie");
         if (kind == rc::macros::entry)     return ui::text ("Aller à l'entrée");
-        if (kind == rc::macros::snapshot)  return "Rappeler un snapshot";
+        if (kind == rc::macros::snapshot)  return ui::text ("Rappeler un snapshot");
         if (kind == rc::macros::midi)      return "Envoyer MIDI";
-        if (kind == rc::macros::bypass)    return "Bypass d'un plugin";
-        if (kind == rc::macros::click)     return "Clic";
-        if (kind == rc::macros::panic)     return "Panique";
+        if (kind == rc::macros::bypass)    return ui::text ("Bypass d'un plugin");
+        if (kind == rc::macros::click)     return ui::text ("Clic");
+        if (kind == rc::macros::panic)     return ui::text ("Panique");
         if (kind == rc::macros::param)     return ui::text ("Régler un paramètre");
         return kind;
     }
@@ -457,7 +457,7 @@ private:
         for (auto& op : rc::macros::transportOps)
         {
             juce::String id (op.id);
-            transport.addItem (juce::String::fromUTF8 (op.label), [this, id] { addAction (rc::macros::transport, id); });
+            transport.addItem (ui::text (op.label), [this, id] { addAction (rc::macros::transport, id); });
         }
 
         for (int i = 0; i < show.getNumSnapshots(); ++i)
@@ -479,11 +479,11 @@ private:
                 bypassMenu.addItem (n.getName(), [this, id] { addAction (rc::macros::bypass, id, "toggle"); });
             }
         if (bypassMenu.getNumItems() == 0)
-            bypassMenu.addItem ("Aucun plugin dans le rack", false, false, [] {});
+            bypassMenu.addItem (ui::text ("Aucun plugin dans le rack"), false, false, [] {});
 
-        clickMenu.addItem ("Activer", [this] { addAction (rc::macros::click, "on"); });
-        clickMenu.addItem ("Couper", [this] { addAction (rc::macros::click, "off"); });
-        clickMenu.addItem ("Basculer", [this] { addAction (rc::macros::click, "toggle"); });
+        clickMenu.addItem (ui::text ("Activer"), [this] { addAction (rc::macros::click, "on"); });
+        clickMenu.addItem (ui::text ("Couper"), [this] { addAction (rc::macros::click, "off"); });
+        clickMenu.addItem (ui::text ("Basculer"), [this] { addAction (rc::macros::click, "toggle"); });
 
         for (int i = 0; i < show.getNumRackNodes(); ++i)
         {
@@ -507,11 +507,11 @@ private:
         menu.addSubMenu ("Transport", transport);
         menu.addItem (ui::text ("Aller à la partie…"), [this] { addAction (rc::macros::part, 1); });
         menu.addItem (ui::text ("Aller à l'entrée de la setlist…"), [this] { addAction (rc::macros::entry, 1); });
-        menu.addSubMenu ("Rappeler un snapshot", snapshots);
-        menu.addSubMenu ("Envoyer MIDI (sortie du module)", midiMenu);
-        menu.addSubMenu ("Bypass d'un plugin", bypassMenu);
-        menu.addSubMenu ("Clic", clickMenu);
-        menu.addItem ("Panique", [this] { addAction (rc::macros::panic); });
+        menu.addSubMenu (ui::text ("Rappeler un snapshot"), snapshots);
+        menu.addSubMenu (ui::text ("Envoyer MIDI (sortie du module)"), midiMenu);
+        menu.addSubMenu (ui::text ("Bypass d'un plugin"), bypassMenu);
+        menu.addSubMenu (ui::text ("Clic"), clickMenu);
+        menu.addItem (ui::text ("Panique"), [this] { addAction (rc::macros::panic); });
         menu.addSubMenu (ui::text ("Régler un paramètre"), params);
 
         menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&addActionButton));
@@ -533,7 +533,7 @@ private:
 
         const juce::ScopedValueSetter<bool> guard (refreshing, true);
 
-        title.setText ("Macro : " + n.getName(), juce::dontSendNotification);
+        title.setText (ui::text ("Macro : ") + n.getName(), juce::dontSendNotification);
 
         auto key = n.state[rc::ids::keyTrigger].toString();
         keyValue.setText (key.isNotEmpty() ? key : ui::text ("(aucune)"), juce::dontSendNotification);

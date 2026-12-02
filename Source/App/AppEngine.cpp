@@ -1,5 +1,6 @@
 #include "AppEngine.h"
 #include "AppInfo.h"
+#include "Translation.h"
 
 AppEngine::AppEngine()
 {
@@ -10,6 +11,9 @@ AppEngine::AppEngine()
     options.osxLibrarySubFolder = "Application Support";
     appProperties.setStorageParameters (options);
     app::settingsStorage() = &getSettings();   // dossiers réglables (Préférences)
+
+    // Langue de l'interface : avant tout le reste (les textes sont traduits à leur création).
+    rc::i18n::apply (getSettings().getValue (rc::i18n::settingKey, "auto"));
 
     getAppDataDirectory().createDirectory();
 

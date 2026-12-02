@@ -162,7 +162,7 @@ public:
         if (part.hasTempo())   details << (part.hasTempoRamp() ? ui::text ("↗ ") : juce::String())
                                        << juce::String (part.getTempo(), 1) << " BPM   ";
         if (part.hasTimeSig()) details << part.getNumerator() << "/" << part.getDenominator() << "   ";
-        details << "mes. " << (part.getBar() + 1);
+        details << ui::text ("mes. ") << (part.getBar() + 1);
 
         g.setColour (textColour.withAlpha (0.6f));
         g.drawText (details, w - 220, 0, 210, h, juce::Justification::centredRight);
@@ -201,8 +201,8 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     libraryList.setModel (libraryModel.get());
     libraryList.setRowHeight (30);
 
-    createSongButton.setButtonText ("+ Chanson");
-    deleteSongButton.setButtonText ("Supprimer");
+    createSongButton.setButtonText (ui::text ("+ Chanson"));
+    deleteSongButton.setButtonText (ui::text ("Supprimer"));
     addToSetlistButton.setButtonText (ui::text ("Ajouter à la setlist  →"));
 
     createSongButton.onClick   = [this] { createSong(); };
@@ -226,7 +226,7 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
 
     setlistTotal.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.75f));
 
-    removeEntryButton.setButtonText ("Retirer");
+    removeEntryButton.setButtonText (ui::text ("Retirer"));
     moveUpButton.setButtonText (ui::text ("▲"));
     moveDownButton.setButtonText (ui::text ("▼"));
 
@@ -235,12 +235,12 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     moveDownButton.onClick    = [this] { moveSelectedEntry (1); };
 
     // --- Chanson --------------------------------------------------------------
-    styleHeader (songHeader, "Chanson");
-    nameLabel.setText ("Nom", juce::dontSendNotification);
+    styleHeader (songHeader, ui::text ("Chanson"));
+    nameLabel.setText (ui::text ("Nom"), juce::dontSendNotification);
     tempoLabel.setText (ui::text ("Tempo de départ"), juce::dontSendNotification);
     sigLabel.setText (ui::text ("Signature de départ"), juce::dontSendNotification);
-    lengthLabel.setText ("Longueur (mesures)", juce::dontSendNotification);
-    endLabel.setText ("En fin de chanson", juce::dontSendNotification);
+    lengthLabel.setText (ui::text ("Longueur (mesures)"), juce::dontSendNotification);
+    endLabel.setText (ui::text ("En fin de chanson"), juce::dontSendNotification);
 
     nameEditor.onReturnKey = nameEditor.onFocusLost = [this]
     {
@@ -301,8 +301,8 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     };
 
     endActionBox.addItem ("Stop", 1);
-    endActionBox.addItem ("Chanson suivante", 2);
-    endActionBox.addItem ("Boucle", 3);
+    endActionBox.addItem (ui::text ("Chanson suivante"), 2);
+    endActionBox.addItem (ui::text ("Boucle"), 3);
     endActionBox.onChange = [this]
     {
         if (auto song = selectedSong(); song.isValid() && endActionBox.getSelectedId() > 0)
@@ -371,16 +371,16 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     };
 
     // --- Parties --------------------------------------------------------------
-    styleHeader (partsHeader, "Parties");
+    styleHeader (partsHeader, ui::text ("Parties"));
     partsList.setModel (partsModel.get());
     partsList.setRowHeight (28);
 
-    addPartButton.setButtonText ("+ Partie");
-    removePartButton.setButtonText ("Supprimer");
+    addPartButton.setButtonText (ui::text ("+ Partie"));
+    removePartButton.setButtonText (ui::text ("Supprimer"));
     addPartButton.onClick    = [this] { addPart(); };
     removePartButton.onClick = [this] { removePart(); };
 
-    partNameLabel.setText ("Nom", juce::dontSendNotification);
+    partNameLabel.setText (ui::text ("Nom"), juce::dontSendNotification);
     partBarLabel.setText (ui::text ("Début (mesure)"), juce::dontSendNotification);
 
     partNameEditor.onReturnKey = partNameEditor.onFocusLost = [this]
@@ -404,7 +404,7 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
         }
     };
 
-    partTempoToggle.setButtonText ("Tempo propre");
+    partTempoToggle.setButtonText (ui::text ("Tempo propre"));
     partTempoToggle.onClick = [this]
     {
         if (auto part = selectedPart(); part.isValid())
@@ -441,7 +441,7 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
         }
     };
 
-    partSigToggle.setButtonText ("Signature propre");
+    partSigToggle.setButtonText (ui::text ("Signature propre"));
     partSigToggle.onClick = [this]
     {
         if (auto part = selectedPart(); part.isValid())
@@ -610,7 +610,7 @@ void ShowView::refreshSetlistHeader()
     for (int i = 0; i < count; ++i)
         hasLoop = hasLoop || show().getSetlistSong (i).getEndAction() == EndAction::loop;
 
-    auto text = juce::String (count) + (count > 1 ? " chansons" : " chanson")
+    auto text = juce::String (count) + (count > 1 ? ui::text (" chansons") : ui::text (" chanson"))
               + ui::text ("   ·   durée totale ") + formatDuration (show().getSetlistDuration());
 
     if (hasLoop)
@@ -758,7 +758,7 @@ juce::String ShowView::snapshotIdFromBox (const juce::ComboBox& box)
 void ShowView::createSong()
 {
     beginEdit();
-    auto song = show().addSong ("Nouvelle chanson");
+    auto song = show().addSong (ui::text ("Nouvelle chanson"));
     song.addPart ("Intro", 0);
 
     libraryList.updateContent();
@@ -825,19 +825,19 @@ void ShowView::showSetlistMenu()
 
     menu.addItem (ui::text ("Nouvelle setlist…"), [this]
     {
-        askForName ("Nouvelle setlist", "Setlist " + juce::String (show().getNumSetlists() + 1),
+        askForName (ui::text ("Nouvelle setlist"), "Setlist " + juce::String (show().getNumSetlists() + 1),
                     [this] (const juce::String& name) { beginEdit(); show().addSetlist (name); });
     });
 
     menu.addItem (ui::text ("Renommer…"), [this]
     {
-        askForName ("Renommer la setlist", show().getActiveSetlist().getName(),
+        askForName (ui::text ("Renommer la setlist"), show().getActiveSetlist().getName(),
                     [this] (const juce::String& name) { beginEdit(); show().getActiveSetlist().setName (name); });
     });
 
-    menu.addItem ("Dupliquer", [this] { beginEdit(); show().duplicateSetlist (show().getActiveSetlist()); });
+    menu.addItem (ui::text ("Dupliquer"), [this] { beginEdit(); show().duplicateSetlist (show().getActiveSetlist()); });
     menu.addSeparator();
-    menu.addItem ("Supprimer", show().getNumSetlists() > 1,  false,
+    menu.addItem (ui::text ("Supprimer"), show().getNumSetlists() > 1,  false,
                   [this] { beginEdit(); show().removeSetlist (show().getActiveSetlist()); });
 
     menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&setlistMenuButton));
@@ -862,7 +862,7 @@ void ShowView::addPart()
     auto bar  = bars.empty() ? 0 : juce::jmin (bars.back() + 4, song.getLengthBars() - 1);
 
     beginEdit();
-    selectedPartId = song.addPart ("Nouvelle partie", bar).getId();
+    selectedPartId = song.addPart (ui::text ("Nouvelle partie"), bar).getId();
     refreshPartsList();
     partNameEditor.grabKeyboardFocus();
     partNameEditor.selectAll();

@@ -30,9 +30,9 @@ public:
         list.setModel (this);
         list.setRowHeight (28);
 
-        captureButton.setButtonText ("+ Capturer");
+        captureButton.setButtonText (ui::text ("+ Capturer"));
         updateButton.setButtonText (ui::text ("Mettre à jour"));
-        recallButton.setButtonText ("Rappeler");
+        recallButton.setButtonText (ui::text ("Rappeler"));
         menuButton.setButtonText (ui::text ("…"));
 
         captureButton.onClick = [this]
@@ -62,12 +62,12 @@ public:
 
         menuButton.onClick = [this] { showMenu(); };
 
-        pcToggle.setButtonText ("Rappel par Program Change");
+        pcToggle.setButtonText (ui::text ("Rappel par Program Change"));
         pcToggle.onClick = [this] { applyPc(); };
 
-        pcChannelBox.addItem ("Tous canaux", 1);
+        pcChannelBox.addItem (ui::text ("Tous canaux"), 1);
         for (int c = 1; c <= 16; ++c)
-            pcChannelBox.addItem ("Canal " + juce::String (c), c + 1);
+            pcChannelBox.addItem (ui::text ("Canal ") + juce::String (c), c + 1);
         pcChannelBox.onChange = [this] { applyPc(); };
 
         pcDeviceBox.onChange = [this] { applyPc(); };
@@ -202,7 +202,7 @@ private:
         pcChannelBox.setSelectedId (show().getSnapshotPcChannel() + 1, juce::dontSendNotification);
 
         pcDeviceBox.clear (juce::dontSendNotification);
-        pcDeviceBox.addItem ("Tous les ports", 1);
+        pcDeviceBox.addItem (ui::text ("Tous les ports"), 1);
         for (auto& device : juce::MidiInput::getAvailableDevices())
             pcDeviceBox.addItem (device.name, pcDeviceBox.getNumItems() + 1);
 
@@ -251,14 +251,14 @@ private:
             show().moveSnapshot (row, row - 1);
             list.selectRow (row - 1);
         });
-        menu.addItem ("Descendre", row + 1 < show().getNumSnapshots(), false, [this, row]
+        menu.addItem (ui::text ("Descendre"), row + 1 < show().getNumSnapshots(), false, [this, row]
         {
             show().getUndoManager().beginNewTransaction();
             show().moveSnapshot (row, row + 1);
             list.selectRow (row + 1);
         });
         menu.addSeparator();
-        menu.addItem ("Supprimer", [this, row]
+        menu.addItem (ui::text ("Supprimer"), [this, row]
         {
             show().getUndoManager().beginNewTransaction();
             show().removeSnapshot (show().getSnapshot (row));
@@ -274,7 +274,7 @@ private:
             return;
 
         auto id = snapshot.getId();
-        ui::askForText (nameDialog, "Renommer le snapshot", snapshot.getName(), [this, id] (const juce::String& name)
+        ui::askForText (nameDialog, ui::text ("Renommer le snapshot"), snapshot.getName(), [this, id] (const juce::String& name)
         {
             if (auto index = show().indexOfSnapshot (id); index >= 0)
             {

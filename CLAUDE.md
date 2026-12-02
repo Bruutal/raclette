@@ -7,10 +7,12 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 ## Échanges avec l'utilisateur
 - Logiciel libre (AGPLv3, fichier LICENSE), non commercial. Releases : tag `v…` -> `.github/workflows/release.yml`
   (Windows avec ASIO téléchargé, macOS universel) ; la version du tag = `project(Raclette VERSION …)`.
-- Toujours répondre **en français**. Textes de l'interface en français.
+- Toujours répondre **en français**. Textes de l'interface écrits en français dans le code, traduits en
+  anglais par `Resources/Translations/en.txt` (langue : auto = celle du système, ou choix dans les Préférences).
 - L'utilisateur compile lui-même et renvoie les erreurs du compilateur (MSVC, messages en français).
-- Après une modification : mettre à jour le README (fonctions, raccourcis, points connus) et
-  `CMakeLists.txt` (chaque nouveau fichier source y est listé).
+- Après une modification : mettre à jour les deux README (`README.md` en anglais, `README.fr.md` en
+  français : fonctions, raccourcis, points connus), `Resources/Translations/en.txt` (chaque nouveau
+  texte visible) et `CMakeLists.txt` (chaque nouveau fichier source y est listé).
 
 ## Préférences déjà exprimées
 - Valeurs MIDI affichées de **0 à 127** (PC, CC, notes) ; seuls les canaux vont de 1 à 16.
@@ -20,7 +22,11 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 - Raccourcis de jeu actifs partout, sauf dans les fenêtres d'options.
 
 ## Conventions de code
-- Chaînes non ASCII : toujours `ui::text ("…")` (UI/Strings.h), ou `juce::String::fromUTF8`.
+- Tout texte visible passe par `ui::text ("…")` (UI/Strings.h) ou `rc::tr ("…")` (moteur, modèle ;
+  App/Translation.h), qui le traduisent : jamais de littéral affiché en dur. Ajouter sa traduction dans
+  `en.txt`, clé recopiée exactement (espaces compris). Une clé = une seule traduction : éviter qu'un
+  même texte français ait deux sens (ex. « Enregistrer » = Save ; le paramètre de l'enregistreur est
+  « Enregistrement »). Noms de dossiers et de fichiers créés : non traduits (`fromUTF8`).
 - Nom de l'application : `app::name()` (App/AppInfo.h), jamais « Raclette » en dur dans un texte visible.
 - Espace de noms du projet : `rc::` (ancien nom du projet : LiveStage, à ne plus utiliser). Fichiers :
   shows `.rcshow`, blueprints `.rcblueprint` ; les anciens `.lsshow` / `.lsblueprint` restent lisibles.
@@ -45,7 +51,8 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 - Ne pas appeler `getOrCreateChildWithName` sur un ValueTree `const` : copier le handle d'abord.
 
 ## Carte des fichiers
-- `Source/App` : AppEngine (réglages, moteurs), AppInfo (nom, dossiers).
+- `Source/App` : AppEngine (réglages, moteurs), AppInfo (nom, dossiers), Translation (langue de l'interface).
+- `Resources/Translations/en.txt` : table français -> anglais, intégrée (BinaryData `RacletteData`).
 - `Source/Model` : Show (show, chansons, pistes, rack, snapshots, LFO, automation), BlueprintLibrary.
 - `Source/Engine` : ShowEngine, ShowGraph, AudioEngine, Nodes, PluginNode, Modules,
   SequencerModules, MidiToolModules, SampleLauncher, Recording, PluginScanner (hors processus), Macros, Metering.

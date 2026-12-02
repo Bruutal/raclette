@@ -1,10 +1,11 @@
 #include "SampleLauncher.h"
+#include "../App/Translation.h"
 
 namespace rc::modules
 {
     namespace
     {
-        juce::String utf8 (const char* text)   { return juce::String::fromUTF8 (text); }
+        juce::String utf8 (const char* text)   { return rc::tr (text); }   // texte visible, traduit
     }
 
     SampleLauncherModule::SampleLauncherModule (ShowGraph& g, const juce::String& id)

@@ -3,12 +3,13 @@
 #include "MidiToolModules.h"
 #include "SampleLauncher.h"
 #include "Metering.h"
+#include "../App/Translation.h"
 
 namespace rc::modules
 {
     namespace
     {
-        juce::String utf8 (const char* text)   { return juce::String::fromUTF8 (text); }
+        juce::String utf8 (const char* text)   { return rc::tr (text); }   // texte visible, traduit
 
         float dbToGain (float db)              { return juce::Decibels::decibelsToGain (db, -60.0f); }
 
@@ -55,7 +56,7 @@ namespace rc::modules
         if (type == mixer)       return "Mixer";
         if (type == router)      return "Router";
         if (type == midiFilter)  return "Filter";
-        if (type == recorder)    return "Enregistreur";
+        if (type == recorder)    return rc::tr ("Enregistreur");
         if (type == macro)       return "Macro";
         if (type == stepSequencer) return "Sequencer";
         if (type == euclidean)   return "Euclidean generator";
@@ -432,7 +433,7 @@ namespace rc::modules
         for (int o = 0; o < numOutputs; ++o)
         {
             auto n = juce::String (o + 1);
-            outs[(size_t) o].on = makeBool ("out" + n + "_on", "Sortie " + n, o == 0);   // seule la 1re est ouverte
+            outs[(size_t) o].on = makeBool ("out" + n + "_on", rc::tr ("Sortie ") + n, o == 0);   // seule la 1re est ouverte
             addParameter (outs[(size_t) o].on);
         }
     }
@@ -487,7 +488,7 @@ namespace rc::modules
     MidiFilterModule::MidiFilterModule (ShowGraph& g, const juce::String& nodeId)
         : ModuleNode (g, nodeId, "Filter", 0, 0, true, true)
     {
-        channel        = makeInt  ("channel", "Canal (0 = tous)", 0, 16, 0);
+        channel        = makeInt  ("channel", rc::tr ("Canal (0 = tous)"), 0, 16, 0);
         passNotes      = makeBool ("notes", "Notes", true);
         noteLow        = makeInt  ("noteLow", "Note min", 0, 127, 0);
         noteHigh       = makeInt  ("noteHigh", "Note max", 0, 127, 127);
@@ -567,8 +568,8 @@ namespace rc::modules
         {
             auto n = juce::String (i + 1);
 
-            outVolume[(size_t) i] = nodes::makeVolumeParameter (outputId (i, "volume"), "Sortie " + n + " volume");
-            outMute[(size_t) i]   = makeBool (outputId (i, "mute"), "Sortie " + n + " mute", false);
+            outVolume[(size_t) i] = nodes::makeVolumeParameter (outputId (i, "volume"), rc::tr ("Sortie ") + n + " volume");
+            outMute[(size_t) i]   = makeBool (outputId (i, "mute"), rc::tr ("Sortie ") + n + " mute", false);
             addParameter (outVolume[(size_t) i]);
             addParameter (outMute[(size_t) i]);
         }
@@ -606,17 +607,17 @@ namespace rc::modules
     // Enregistreur multipiste
     //==========================================================================
     RecorderModule::RecorderModule (ShowGraph& g, const juce::String& id, int inputs, bool isStereo, int midiInputs)
-        : ModuleNode (g, id, "Enregistreur", juce::jlimit (0, maxInputs, inputs) * (isStereo ? 2 : 1), 1,
+        : ModuleNode (g, id, rc::tr ("Enregistreur"), juce::jlimit (0, maxInputs, inputs) * (isStereo ? 2 : 1), 1,
                       midiInputs > 0, midiInputs > 0),
           nodeId (id), numInputs (juce::jlimit (0, maxInputs, inputs)), stereo (isStereo),
           numMidi (juce::jlimit (0, maxMidiInputs, midiInputs))
     {
-        recordParam = makeBool ("rec", "Enregistrer", false);
+        recordParam = makeBool ("rec", rc::tr ("Enregistrement"), false);   // « Enregistrer » = Save (menu)
         addParameter (recordParam);
 
         for (int k = 0; k < numInputs; ++k)
         {
-            volumes[(size_t) k] = nodes::makeVolumeParameter ("vol" + juce::String (k + 1), "Relecture " + juce::String (k + 1));
+            volumes[(size_t) k] = nodes::makeVolumeParameter ("vol" + juce::String (k + 1), rc::tr ("Relecture ") + juce::String (k + 1));
             addParameter (volumes[(size_t) k]);
         }
 

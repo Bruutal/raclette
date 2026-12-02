@@ -91,7 +91,7 @@ private:
     {
         auto info = engine.getPlayheadInfo();
 
-        playButton.setButtonText (info.isPlaying ? "Stop" : "Lecture");
+        playButton.setButtonText (info.isPlaying ? "Stop" : ui::text ("Lecture"));
         playButton.setToggleState (info.isPlaying, juce::dontSendNotification);
         clickButton.setToggleState (engine.isClickEnabled(), juce::dontSendNotification);
         recordButton.setToggleState (engine.isRecordEnabled(), juce::dontSendNotification);
@@ -123,7 +123,7 @@ private:
 
         juce::String position = info.betweenSongs
             ? ui::text ("—")
-            : "Mes. " + juce::String (info.bar + 1) + "." + juce::String ((int) info.beat + 1)
+            : ui::text ("Mes. ") + juce::String (info.bar + 1) + "." + juce::String ((int) info.beat + 1)
                 + "     " + juce::String (info.tempo, 1) + " BPM"
                 + "     " + juce::String (info.numerator) + "/" + juce::String (info.denominator);
 
@@ -135,13 +135,13 @@ private:
 
     juce::TextButton prevSongButton { ui::text ("◀ Chanson") },
                      prevPartButton { ui::text ("◀ Partie") },
-                     playButton     { "Lecture" },
+                     playButton     { ui::text ("Lecture") },
                      nextPartButton { ui::text ("Partie ▶") },
                      nextSongButton { ui::text ("Chanson ▶") };
-    juce::ToggleButton clickButton  { "Clic" };
+    juce::ToggleButton clickButton  { ui::text ("Clic") };
     juce::TextButton clickSettingsButton { ui::text ("…") };
     juce::TextButton recordButton { ui::text ("● Rec") };
-    juce::TextButton panicButton { "Panique" };
+    juce::TextButton panicButton { ui::text ("Panique") };
     juce::TextButton liveButton { "Live" };
     int blinkTicks = 0;
     juce::Label songLabel, positionLabel;

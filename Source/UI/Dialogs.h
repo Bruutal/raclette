@@ -19,7 +19,7 @@ namespace ui
         holder = std::make_unique<juce::AlertWindow> (title, juce::String(), juce::MessageBoxIconType::NoIcon);
         holder->addTextEditor ("name", initial);
         holder->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
-        holder->addButton ("Annuler", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        holder->addButton (ui::text ("Annuler"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
         juce::Component::SafePointer<juce::AlertWindow> window (holder.get());
 

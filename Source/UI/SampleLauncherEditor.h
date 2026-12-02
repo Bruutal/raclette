@@ -99,14 +99,14 @@ public:
         noteSlider.setTextBoxStyle (juce::Slider::TextBoxLeft, false, 50, 22);
         noteSlider.onValueChange = [this] { updateNoteName(); };
 
-        learnNoteButton.setButtonText ("Apprendre");
+        learnNoteButton.setButtonText (ui::text ("Apprendre"));
         learnNoteButton.setClickingTogglesState (true);
         learnNoteButton.setTooltip (ui::text ("Jouez une note sur l'entrée MIDI du module : elle devient la note de la touche."));
 
-        channelLabel.setText ("Canal", juce::dontSendNotification);
-        channelBox.addItem ("Tous les canaux", 1);
+        channelLabel.setText (ui::text ("Canal"), juce::dontSendNotification);
+        channelBox.addItem (ui::text ("Tous les canaux"), 1);
         for (int c = 1; c <= 16; ++c)
-            channelBox.addItem ("Canal " + juce::String (c), c + 1);
+            channelBox.addItem (ui::text ("Canal ") + juce::String (c), c + 1);
 
         volumeLabel.setText ("Volume", juce::dontSendNotification);
         volumeSlider.setSliderStyle (juce::Slider::LinearHorizontal);
@@ -394,7 +394,7 @@ private:
             gain.setRange (-24.0, 12.0, 0.1);
             gain.setTextValueSuffix (" dB");
             gain.setDoubleClickReturnValue (true, 0.0);
-            gain.setTooltip ("Gain du sample");
+            gain.setTooltip (ui::text ("Gain du sample"));
             gain.onDragStart = [this] { dragging = true; owner.engine.getShow().getUndoManager().beginNewTransaction(); };
             gain.onDragEnd = [this] { dragging = false; };
             gain.onValueChange = [this]
@@ -411,7 +411,7 @@ private:
             addAndMakeVisible (play);
 
             remove.setButtonText (ui::text ("✕"));
-            remove.setTooltip ("Retirer ce sample (le fichier reste sur le disque)");
+            remove.setTooltip (ui::text ("Retirer ce sample (le fichier reste sur le disque)"));
             remove.onClick = [this]
             {
                 owner.engine.getShow().getUndoManager().beginNewTransaction();

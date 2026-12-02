@@ -1,10 +1,11 @@
 #include "MidiToolModules.h"
+#include "../App/Translation.h"
 
 namespace rc::modules
 {
     namespace
     {
-        juce::String utf8 (const char* text)   { return juce::String::fromUTF8 (text); }
+        juce::String utf8 (const char* text)   { return rc::tr (text); }   // texte visible, traduit
 
         juce::AudioParameterInt* makeInt (const juce::String& id, const juce::String& name, int min, int max, int initial)
         {
@@ -117,14 +118,14 @@ namespace rc::modules
         : ModuleNode (g, nodeId, "Volume to CC", 1, 0, false, true)
     {
         cc        = makeInt ("cc", utf8 ("CC (numéro)"), 0, 127, 11);
-        channel   = makeInt ("channel", "Canal", 1, 16, 1);
-        outMin    = makeInt ("outMin", "Sortie min", 0, 127, 0);
-        outMax    = makeInt ("outMax", "Sortie max", 0, 127, 127);
+        channel   = makeInt ("channel", rc::tr ("Canal"), 1, 16, 1);
+        outMin    = makeInt ("outMin", rc::tr ("Sortie min"), 0, 127, 0);
+        outMax    = makeInt ("outMax", rc::tr ("Sortie max"), 0, 127, 127);
         rate      = makeFloat ("rate", utf8 ("Envois / s (max)"), 1.0f, 100.0f, 10.0f, "Hz", 15.0f);
-        smoothing = makeFloat ("smoothing", "Lissage", 0.0f, 2000.0f, 100.0f, "ms", 200.0f);
-        threshold = makeFloat ("threshold", "Seuil de variation", 0.0f, 25.0f, 2.0f, "%");
+        smoothing = makeFloat ("smoothing", rc::tr ("Lissage"), 0.0f, 2000.0f, 100.0f, "ms", 200.0f);
+        threshold = makeFloat ("threshold", rc::tr ("Seuil de variation"), 0.0f, 25.0f, 2.0f, "%");
         inputGain = makeFloat ("gain", utf8 ("Gain d'entrée"), -24.0f, 24.0f, 0.0f, "dB");
-        floorDb   = makeFloat ("floor", "Plancher", -72.0f, -6.0f, -48.0f, "dB");
+        floorDb   = makeFloat ("floor", rc::tr ("Plancher"), -72.0f, -6.0f, -48.0f, "dB");
 
         for (auto* p : std::initializer_list<juce::AudioProcessorParameter*> { cc, channel, outMin, outMax, rate,
                                                                                 smoothing, threshold, inputGain, floorDb })
@@ -224,7 +225,7 @@ namespace rc::modules
         : ModuleNode (g, nodeId, "Velocity to CC", 0, 0, true, true)
     {
         cc = makeInt ("cc", utf8 ("CC (numéro)"), 0, 127, 1);
-        channel = makeInt ("channel", "Canal (0 = celui de la note)", 0, 16, 0);
+        channel = makeInt ("channel", rc::tr ("Canal (0 = celui de la note)"), 0, 16, 0);
         addParameter (cc);
         addParameter (channel);
     }
@@ -259,9 +260,9 @@ namespace rc::modules
     MidiCompModule::MidiCompModule (ShowGraph& g, const juce::String& nodeId)
         : ModuleNode (g, nodeId, "Comp", 0, 0, true, true)
     {
-        curve = makeFloat ("curve", "Courbe", -100.0f, 100.0f, 0.0f, {});
-        floorVelocity = makeInt ("floor", "Plancher", 1, 127, 1);
-        ceilingVelocity = makeInt ("ceiling", "Plafond", 1, 127, 127);
+        curve = makeFloat ("curve", rc::tr ("Courbe"), -100.0f, 100.0f, 0.0f, {});
+        floorVelocity = makeInt ("floor", rc::tr ("Plancher"), 1, 127, 1);
+        ceilingVelocity = makeInt ("ceiling", rc::tr ("Plafond"), 1, 127, 127);
         addParameter (curve);
         addParameter (floorVelocity);
         addParameter (ceilingVelocity);

@@ -17,7 +17,7 @@ class ClickSettingsView : public juce::Component
 public:
     explicit ClickSettingsView (ShowEngine& e) : engine (e)
     {
-        title.setText ("Clic", juce::dontSendNotification);
+        title.setText (ui::text ("Clic"), juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (17.0f).withStyle ("Bold")));
 
         audioToggle.setButtonText (ui::text ("Son du clic"));
@@ -48,9 +48,9 @@ public:
             addAndMakeVisible (l);
 
         volumeCaption.setText ("Volume", juce::dontSendNotification);
-        accentCaption.setText ("Temps fort", juce::dontSendNotification);
-        beatCaption.setText ("Autres pulsations", juce::dontSendNotification);
-        channelCaption.setText ("Canal MIDI", juce::dontSendNotification);
+        accentCaption.setText (ui::text ("Temps fort"), juce::dontSendNotification);
+        beatCaption.setText (ui::text ("Autres pulsations"), juce::dontSendNotification);
+        channelCaption.setText (ui::text ("Canal MIDI"), juce::dontSendNotification);
         notesCaption.setText (ui::text ("Notes (fort / autres)"), juce::dontSendNotification);
         velocityCaption.setText (ui::text ("Vélocités (fort / autres)"), juce::dontSendNotification);
 

@@ -211,16 +211,16 @@ public:
         stereo.setToggleState (node.isModuleStereo(), juce::dontSendNotification);
 
         inputsLabel.setText (ui::text ("Entrées"), juce::dontSendNotification);
-        outputsLabel.setText ("Sorties", juce::dontSendNotification);
+        outputsLabel.setText (ui::text ("Sorties"), juce::dontSendNotification);
 
         // Seul le mixer a un nombre d'entrées réglable ; level n'a ni l'un ni l'autre.
         inputs.setEnabled (type == rc::modules::mixer || type == rc::modules::recorder);
         outputs.setEnabled (type == rc::modules::mixer || type == rc::modules::router || type == rc::modules::euclidean);
 
         if (type == rc::modules::euclidean)
-            outputsLabel.setText ("Cercles", juce::dontSendNotification);
+            outputsLabel.setText (ui::text ("Cercles"), juce::dontSendNotification);
 
-        apply.setButtonText ("Appliquer");
+        apply.setButtonText (ui::text ("Appliquer"));
         apply.onClick = [this]
         {
             if (auto n = engine.getShow().getRackNodeById (nodeId); n.isValid())
@@ -1440,7 +1440,7 @@ private:
             auto activityLabel = node.isAlwaysActive()
                                    ? ui::text ("Activité…   (toutes les chansons)")
                                    : ui::text ("Activité…   (") + juce::String (node.getActiveSongIds().size())
-                                       + (node.getActiveSongIds().size() > 1 ? " chansons)" : " chanson)");
+                                       + (node.getActiveSongIds().size() > 1 ? ui::text (" chansons)") : ui::text (" chanson)"));
 
             menu.addItem (activityLabel, [this, id]
             {
@@ -1463,7 +1463,7 @@ private:
             menu.addItem (ui::text ("Enregistrer comme blueprint…"), [this] { saveSelectionAsBlueprint(); });
             menu.addItem (ui::text ("Dupliquer"), [this] { duplicateSelection(); });
             menu.addSeparator();
-            menu.addItem ("Supprimer", [this, id] { deleteNodes (juce::StringArray (id)); });
+            menu.addItem (ui::text ("Supprimer"), [this, id] { deleteNodes (juce::StringArray (id)); });
         }
         else if (node.isModule())
         {
@@ -1488,7 +1488,7 @@ private:
             menu.addItem (ui::text ("Enregistrer comme blueprint…"), [this] { saveSelectionAsBlueprint(); });
             menu.addItem (ui::text ("Dupliquer"), [this] { duplicateSelection(); });
             menu.addSeparator();
-            menu.addItem ("Supprimer", [this, id] { deleteNodes (juce::StringArray (id)); });
+            menu.addItem (ui::text ("Supprimer"), [this, id] { deleteNodes (juce::StringArray (id)); });
         }
         else
         {
@@ -1526,7 +1526,7 @@ private:
 
         juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon,
                                             stop ? ui::text ("Arrêt forcé") : ui::text ("Réactiver"), message,
-                                            stop ? ui::text ("Arrêter") : ui::text ("Réactiver"), "Annuler", this,
+                                            stop ? ui::text ("Arrêter") : ui::text ("Réactiver"), ui::text ("Annuler"), this,
                                             juce::ModalCallbackFunction::create (
                                                 [safe = juce::Component::SafePointer<Canvas> (this), targets, stop] (int result)
         {
@@ -1612,7 +1612,7 @@ private:
         if (! node.isValid())
             return;
 
-        ui::askForText (nameDialog, "Renommer", node.getName(), [this, id] (const juce::String& name)
+        ui::askForText (nameDialog, ui::text ("Renommer"), node.getName(), [this, id] (const juce::String& name)
         {
             if (auto n = show().getRackNodeById (id); n.isValid())
             {
@@ -1669,7 +1669,7 @@ RackView::RackView (ShowEngine& e) : engine (e)
     hintLabel.setMinimumHorizontalScale (0.6f);
     hintLabel.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.6f));
 
-    showAllToggle.setButtonText ("Tout afficher");
+    showAllToggle.setButtonText (ui::text ("Tout afficher"));
     showAllToggle.setTooltip (ui::text ("Affiche aussi les pistes des autres chansons et les plugins éteints dans celle-ci"));
     showAllToggle.setWantsKeyboardFocus (false);
     showAllToggle.onClick = [this] { canvas->rebuild(); };
@@ -1685,7 +1685,7 @@ RackView::RackView (ShowEngine& e) : engine (e)
         showAddPluginMenu (centre - juce::Point<float> (nodeWidth / 2.0f, 40.0f), false);
     };
 
-    frameButton.setButtonText ("Cadrer");
+    frameButton.setButtonText (ui::text ("Cadrer"));
     frameButton.setTooltip (ui::text ("Recadre la vue sur toutes les nodes affichées"));
     frameButton.setWantsKeyboardFocus (false);
     frameButton.onClick = [this] { canvas->frameAll(); };
@@ -1849,7 +1849,7 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
     if (types.isEmpty())
         menu.addItem (ui::text ("Aucun plugin scanné : voir l'onglet Plugins"), false, false, [] {});
     else
-        menu.addSubMenu ("Ajouter un plugin", plugins);
+        menu.addSubMenu (ui::text ("Ajouter un plugin"), plugins);
 
     // Modules (petits identifiants : ceux des plugins sont bien plus grands), en deux
     // catégories : audio / utilitaires, et MIDI.
@@ -1865,8 +1865,8 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
     for (int i = 0; i < midiTypes.size(); ++i)
         midiModulesMenu.addItem (audioTypes.size() + i + 1, rc::modules::displayName (midiTypes[i]));
 
-    menu.addSubMenu ("Ajouter un module", modulesMenu);
-    menu.addSubMenu ("Ajouter un module MIDI", midiModulesMenu);
+    menu.addSubMenu (ui::text ("Ajouter un module"), modulesMenu);
+    menu.addSubMenu (ui::text ("Ajouter un module MIDI"), midiModulesMenu);
 
     // Blueprints : section dédiée (modèles enregistrés hors du projet)
     const auto& library = blueprints->getBlueprints();

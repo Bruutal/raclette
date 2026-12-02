@@ -81,7 +81,7 @@ public:
 
         g.setColour (juce::Colours::white.withAlpha (0.85f));
         g.setFont (juce::Font (juce::FontOptions (h * 0.05f)));
-        g.drawText ("Mes. " + juce::String (info.bar + 1) + "." + juce::String ((int) info.beat + 1)
+        g.drawText (ui::text ("Mes. ") + juce::String (info.bar + 1) + "." + juce::String ((int) info.beat + 1)
                       + ui::text ("     ") + juce::String (info.tempo, 1) + " BPM"
                       + ui::text ("     ") + juce::String (info.numerator) + "/" + juce::String (info.denominator),
                     area.removeFromTop ((int) (h * 0.07f)), juce::Justification::centred);
@@ -149,12 +149,12 @@ private:
             {
                 auto bars = part.getBar() - info.bar;
                 return ui::text ("Ensuite : ") + part.getName() + ui::text ("  ·  dans ") + juce::String (bars)
-                         + (bars > 1 ? " mesures" : " mesure");
+                         + (bars > 1 ? ui::text (" mesures") : ui::text (" mesure"));
             }
         }
 
         auto barsLeft = song.getLengthBars() - info.bar;
-        return ui::text ("Fin de la chanson dans ") + juce::String (barsLeft) + (barsLeft > 1 ? " mesures" : " mesure");
+        return ui::text ("Fin de la chanson dans ") + juce::String (barsLeft) + (barsLeft > 1 ? ui::text (" mesures") : ui::text (" mesure"));
     }
 
     juce::String nextSongName (const ShowEngine::PlayheadInfo& info)

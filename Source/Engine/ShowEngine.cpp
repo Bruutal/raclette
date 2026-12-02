@@ -8,6 +8,7 @@
 #include "Metering.h"
 #include "../App/AppInfo.h"
 #include <juce_cryptography/juce_cryptography.h>   // MD5 : samples identiques
+#include "../App/Translation.h"
 
 using namespace rc;
 
@@ -98,7 +99,7 @@ bool ShowEngine::saveShow (const juce::File& file)
 juce::String ShowEngine::collectMedia()
 {
     if (showFile == juce::File())
-        return juce::String::fromUTF8 ("Enregistrez d'abord le projet : les médias sont rassemblés à côté de son fichier.");
+        return rc::tr ("Enregistrez d'abord le projet : les médias sont rassemblés à côté de son fichier.");
 
     auto projectFolder = showFile.getParentDirectory();
     auto mediaFolder = showFile.getSiblingFile (showFile.getFileNameWithoutExtension() + juce::String::fromUTF8 (" - Médias"));
@@ -186,19 +187,19 @@ juce::String ShowEngine::collectMedia()
     }
 
     juce::String report;
-    report << juce::String (copied) << juce::String::fromUTF8 (" fichier(s) copié(s) dans « ") << mediaFolder.getFileName()
-           << juce::String::fromUTF8 (" »");
+    report << juce::String (copied) << rc::tr (" fichier(s) copié(s) dans « ") << mediaFolder.getFileName()
+           << rc::tr (" »");
 
     if (alreadyInside > 0)
-        report << "\n" << juce::String (alreadyInside) << juce::String::fromUTF8 (" utilisation(s) déjà dans le dossier du projet");
+        report << "\n" << juce::String (alreadyInside) << rc::tr (" utilisation(s) déjà dans le dossier du projet");
 
     if (! missing.isEmpty())
-        report << "\n\n" << juce::String::fromUTF8 ("Introuvables (à retrouver à la main) :\n") << missing.joinIntoString ("\n");
+        report << "\n\n" << rc::tr ("Introuvables (à retrouver à la main) :\n") << missing.joinIntoString ("\n");
 
     if (! failed.isEmpty())
-        report << "\n\n" << juce::String::fromUTF8 ("Copie impossible :\n") << failed.joinIntoString ("\n");
+        report << "\n\n" << rc::tr ("Copie impossible :\n") << failed.joinIntoString ("\n");
 
-    report << "\n\n" << juce::String::fromUTF8 ("Enregistrez le projet pour conserver les nouveaux chemins.");
+    report << "\n\n" << rc::tr ("Enregistrez le projet pour conserver les nouveaux chemins.");
     return report;
 }
 
@@ -901,7 +902,7 @@ void ShowEngine::commitMidiTake (TrackTake& take)
         return;
 
     song.addMidiClip (take.trackId, clipStart, clipEnd - clipStart,
-                      track.getName() + juce::String::fromUTF8 (" (prise)"), content);
+                      track.getName() + rc::tr (" (prise)"), content);
 }
 
 void ShowEngine::manageMacros()
@@ -1149,7 +1150,7 @@ juce::StringArray ShowEngine::recorderTrackNames (const RackNode& node, int numI
     for (int k = 0; k < numInputs; ++k)
     {
         auto custom = node.getPinName (true, juce::String (k));
-        names.add (custom.isNotEmpty() ? custom : juce::String::fromUTF8 ("Entrée ") + juce::String (k + 1));
+        names.add (custom.isNotEmpty() ? custom : rc::tr ("Entrée ") + juce::String (k + 1));
     }
 
     return names;
@@ -2381,7 +2382,7 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
             module->setStateInformation (data.getData(), (int) data.getSize());
 
         if (module == nullptr)
-            nodeErrors[node.getId()] = "Module inconnu";
+            nodeErrors[node.getId()] = rc::tr ("Module inconnu");
 
         return module;
     }
@@ -2394,7 +2395,7 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
 
     if (xml == nullptr || ! description.loadFromXml (*xml))
     {
-        nodeErrors[node.getId()] = "Description de plugin invalide";
+        nodeErrors[node.getId()] = rc::tr ("Description de plugin invalide");
         return {};
     }
 
@@ -2412,7 +2413,7 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
 
     if (instance == nullptr)
     {
-        nodeErrors[node.getId()] = error.isNotEmpty() ? error : juce::String ("Plugin introuvable");
+        nodeErrors[node.getId()] = error.isNotEmpty() ? error : juce::String (rc::tr ("Plugin introuvable"));
         return {};
     }
 
@@ -3036,14 +3037,14 @@ void ShowEngine::updatePlayheadInfo()
         info.loopPending = state.playing ? state.pending : transport::pendingNone;
 
         if (info.loopPending == transport::pendingStop)
-            info.loopStatus = juce::String::fromUTF8 ("↻ Arrêt à la fin de la boucle");
+            info.loopStatus = rc::tr ("↻ Arrêt à la fin de la boucle");
         else if (info.loopPending == transport::pendingExit)
-            info.loopStatus = state.pendingPart >= 0 ? juce::String::fromUTF8 ("↻ Sortie de la partie à la fin de la boucle")
-                                                     : juce::String::fromUTF8 ("↻ Chanson suivante à la fin de la boucle");
+            info.loopStatus = state.pendingPart >= 0 ? rc::tr ("↻ Sortie de la partie à la fin de la boucle")
+                                                     : rc::tr ("↻ Chanson suivante à la fin de la boucle");
         else if (info.inPartLoop)
-            info.loopStatus = juce::String::fromUTF8 ("↻ Partie en boucle");
+            info.loopStatus = rc::tr ("↻ Partie en boucle");
         else if (info.inSongLoop)
-            info.loopStatus = juce::String::fromUTF8 ("↻ Chanson en boucle");
+            info.loopStatus = rc::tr ("↻ Chanson en boucle");
     }
 
     playhead = info;

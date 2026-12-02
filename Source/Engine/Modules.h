@@ -2,6 +2,7 @@
 
 #include "Nodes.h"
 #include <array>
+#include "../App/Translation.h"
 
 /**
     Modules utilitaires du rack : Level, Mixer, Router, MIDI Filter.
@@ -44,7 +45,7 @@ namespace rc::modules
         virtual ~MultiMidiOutput() = default;
         virtual int getNumExtraMidiOutputs() const = 0;
         virtual juce::String getExtraMidiOutputName (int index) const = 0;
-        virtual juce::String getMainMidiOutputName() const       { return "Tous"; }
+        virtual juce::String getMainMidiOutputName() const       { return rc::tr ("Tous"); }
 
         /** Messages de la sortie `index` pour le bloc en cours (rempli par processBlock). */
         virtual const juce::MidiBuffer& getExtraMidiOutput (int index) const = 0;

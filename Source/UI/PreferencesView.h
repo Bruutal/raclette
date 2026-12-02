@@ -73,6 +73,41 @@ public:
             }
         };
 
+        // Langue de l'interface : prise en compte au prochain démarrage
+        languageLabel.setText (ui::text ("Langue"), juce::dontSendNotification);
+        languageBox.addItem (ui::text ("Automatique (langue du système : ")
+                               + (rc::i18n::systemLanguage() == "fr" ? juce::String::fromUTF8 ("Français") : juce::String ("English"))
+                               + ")", 1);
+        languageBox.addItem (juce::String::fromUTF8 ("Français"), 2);   // chaque langue sous son propre nom
+        languageBox.addItem ("English", 3);
+
+        {
+            auto setting = app::settings() != nullptr ? app::settings()->getValue (rc::i18n::settingKey, "auto") : juce::String ("auto");
+            languageBox.setSelectedId (setting == "fr" ? 2 : setting == "en" ? 3 : 1, juce::dontSendNotification);
+            startLanguage = rc::i18n::current();
+        }
+
+        languageBox.onChange = [this]
+        {
+            auto id = languageBox.getSelectedId();
+            auto setting = id == 2 ? juce::String ("fr") : id == 3 ? juce::String ("en") : juce::String ("auto");
+
+            if (auto* s = app::settings())
+            {
+                s->setValue (rc::i18n::settingKey, setting);
+                s->saveIfNeeded();
+            }
+
+            languageNote.setVisible (rc::i18n::resolve (setting) != startLanguage);
+        };
+
+        // Message bilingue : il doit être lisible quelle que soit la langue choisie
+        languageNote.setText (juce::String::fromUTF8 ("Redémarrez l'application pour changer de langue.  ·  "
+                                                      "Restart the application to change the language."),
+                              juce::dontSendNotification);
+        languageNote.setColour (juce::Label::textColourId, juce::Colour (0xffffb74d));
+        languageNote.setVisible (false);
+
         setupInfo (startupTitle, ui::text ("Démarrage"), true);
         setupInfo (otherTitle, ui::text ("Autres emplacements (non réglables)"), true);
         setupInfo (otherText,
@@ -85,13 +120,15 @@ public:
 
         for (auto* c : std::initializer_list<juce::Component*> { projects.get(), recordings.get(), &recordingsNextToShow,
                                                                   samples.get(), &samplesNextToShow,
-                                                                  blueprints.get(), &startupTitle, &reopenLastShow,
-                                                                  &otherTitle, &otherText, &openDataButton })
+                                                                  blueprints.get(), &startupTitle, &languageLabel, &languageBox,
+                                                                  &reopenLastShow, &otherTitle, &otherText, &openDataButton })
             addAndMakeVisible (c);
+
+        addChildComponent (languageNote);
 
         updateRecordingsText();
         updateSamplesText();
-        setSize (780, 730);
+        setSize (780, 790);
     }
 
     void paint (juce::Graphics& g) override
@@ -115,6 +152,11 @@ public:
         r.removeFromTop (18);
 
         startupTitle.setBounds (r.removeFromTop (22));
+        auto languageRow = r.removeFromTop (28);
+        languageLabel.setBounds (languageRow.removeFromLeft (80));
+        languageBox.setBounds (languageRow.removeFromLeft (320));
+        r.removeFromTop (2);
+        languageNote.setBounds (r.removeFromTop (22));
         reopenLastShow.setBounds (r.removeFromTop (26));
         r.removeFromTop (18);
 
@@ -149,7 +191,7 @@ private:
             chooseButton.setButtonText (ui::text ("Choisir…"));
             chooseButton.onClick = [this] { choose(); };
 
-            openButton.setButtonText ("Ouvrir");
+            openButton.setButtonText (ui::text ("Ouvrir"));
             openButton.onClick = [this] { current().createDirectory(); current().startAsProcess(); };
 
             resetButton.setButtonText (ui::text ("Par défaut"));
@@ -275,7 +317,7 @@ private:
                      + ui::text (" blueprints de l'ancien dossier dans le nouveau ?\n(L'ancien dossier reste intact.)");
 
         juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Blueprints", message,
-                                            "Copier", "Ne pas copier", this,
+                                            ui::text ("Copier"), ui::text ("Ne pas copier"), this,
                                             juce::ModalCallbackFunction::create (
                                                 [safe = juce::Component::SafePointer<PreferencesView> (this), existing, after] (int result)
         {
@@ -298,7 +340,9 @@ private:
 
     std::unique_ptr<FolderRow> projects, recordings, samples, blueprints;
     juce::ToggleButton recordingsNextToShow, samplesNextToShow, reopenLastShow;
-    juce::Label startupTitle, otherTitle, otherText;
+    juce::Label startupTitle, otherTitle, otherText, languageLabel, languageNote;
+    juce::ComboBox languageBox;
+    juce::String startLanguage;   // langue en service (celle du démarrage)
     juce::TextButton openDataButton;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PreferencesView)

@@ -115,6 +115,8 @@ juce_add_gui_app(Raclette
 set(RACLETTE_SOURCES
     Source/Main.cpp
     Source/App/AppInfo.h
+    Source/App/Translation.h
+    Source/App/Translation.cpp
     Source/App/AppEngine.h
     Source/App/AppEngine.cpp
     Source/Model/Identifiers.h
@@ -184,6 +186,9 @@ set(RACLETTE_SOURCES
     Source/UI/AudioSettingsView.h
     Source/UI/PluginsView.h)
 
+# Traductions de l'interface (texte français -> autre langue), intégrées à l'exécutable
+juce_add_binary_data(RacletteData SOURCES Resources/Translations/en.txt)
+
 target_sources(Raclette PRIVATE ${RACLETTE_SOURCES})
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${RACLETTE_SOURCES})
 target_include_directories(Raclette PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/Source")
@@ -203,6 +208,7 @@ target_link_libraries(Raclette
         juce::juce_audio_processors
         juce::juce_gui_extra
         juce::juce_cryptography     # MD5 : samples identiques (Sample launcher)
+        RacletteData                # traductions (BinaryData)
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)

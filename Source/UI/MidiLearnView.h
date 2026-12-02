@@ -32,7 +32,7 @@ public:
     {
         auto* parameter = engine.findParameter (nodeId, paramId);
 
-        title.setText ("MIDI learn : " + (parameter != nullptr ? engine.getParameterDisplayName (nodeId, *parameter) : paramId),
+        title.setText (ui::text ("MIDI learn : ") + (parameter != nullptr ? engine.getParameterDisplayName (nodeId, *parameter) : paramId),
                        juce::dontSendNotification);
         title.setFont (juce::Font (juce::FontOptions (16.0f).withStyle ("Bold")));
 
@@ -41,11 +41,11 @@ public:
         status.setColour (juce::Label::textColourId, juce::Colour (0xffffb74d));
 
         // Ports MIDI
-        portBox.addItem ("Tous les ports", 1);
+        portBox.addItem (ui::text ("Tous les ports"), 1);
         for (auto& device : juce::MidiInput::getAvailableDevices())
             portBox.addItem (device.name, portBox.getNumItems() + 1);
 
-        channelBox.addItem ("Tous", 1);
+        channelBox.addItem (ui::text ("Tous"), 1);
         for (int c = 1; c <= 16; ++c)
             channelBox.addItem (juce::String (c), c + 1);
 
@@ -62,7 +62,7 @@ public:
             s->setTextValueSuffix (" %");
         }
 
-        assignButton.setButtonText ("Assigner");
+        assignButton.setButtonText (ui::text ("Assigner"));
         assignButton.onClick = [this] { assign(); };
 
         removeButton.setButtonText (ui::text ("Supprimer l'assignation"));
@@ -74,10 +74,10 @@ public:
         };
 
         portCaption.setText ("Port", juce::dontSendNotification);
-        channelCaption.setText ("Canal", juce::dontSendNotification);
+        channelCaption.setText (ui::text ("Canal"), juce::dontSendNotification);
         ccCaption.setText ("CC", juce::dontSendNotification);
         modeCaption.setText ("Mode", juce::dontSendNotification);
-        rangeCaption.setText ("Plage (min / max)", juce::dontSendNotification);
+        rangeCaption.setText (ui::text ("Plage (min / max)"), juce::dontSendNotification);
 
         for (auto* c : std::initializer_list<juce::Component*> {
                  &title, &listenToggle, &status, &portCaption, &portBox, &channelCaption, &channelBox,

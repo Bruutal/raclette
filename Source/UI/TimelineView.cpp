@@ -104,7 +104,7 @@ namespace
                 addAndMakeVisible (snapshot);
             }
 
-            remove.setButtonText ("Supprimer");
+            remove.setButtonText (ui::text ("Supprimer"));
             remove.onClick = [this]
             {
                 begin();
@@ -230,7 +230,7 @@ public:
         };
 
         for (int c = 1; c <= 16; ++c)
-            channelBox.addItem ("Canal " + juce::String (c), c);
+            channelBox.addItem (ui::text ("Canal ") + juce::String (c), c);
 
         channelBox.onChange = [this]
         {
@@ -354,7 +354,7 @@ public:
         value.setColour (juce::Label::textColourId, owner.currentSong().getAutomationLaneById (laneId).isSnapshotLane()
                                                        ? snapshotColour : automationColour);
 
-        enabledButton.setButtonText ("Active");
+        enabledButton.setButtonText (ui::text ("Active"));
         enabledButton.setTooltip (owner.currentSong().getAutomationLaneById (laneId).isSnapshotLane()
                                     ? ui::text ("Décochée : les appels de snapshot de cette chanson sont coupés")
                                     : ui::text ("Décochée : la courbe n'est pas jouée"));
@@ -449,7 +449,7 @@ TimelineView::TimelineView (ShowEngine& e) : engine (e)
     hintLabel.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.55f));
     hintLabel.setJustificationType (juce::Justification::centredRight);
 
-    addTrackButton.setButtonText ("+ Piste");
+    addTrackButton.setButtonText (ui::text ("+ Piste"));
     importButton.setButtonText (ui::text ("Importer…"));
     automationButton.setButtonText ("+ Automation");
     automationButton.onClick = [this] { showAddAutomationMenu(); };
@@ -856,7 +856,7 @@ void TimelineView::showControlCreateMenu (double beat)
         });
     }
 
-    menu.addSubMenu ("Appel de snapshot ici", snapshots);
+    menu.addSubMenu (ui::text ("Appel de snapshot ici"), snapshots);
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
@@ -868,7 +868,7 @@ void TimelineView::showControlMenu (const juce::String& controlId)
 
     juce::PopupMenu menu;
     menu.addItem (ui::text ("Modifier…"), [this, controlId, screenArea] { openControlEditor (controlId, screenArea); });
-    menu.addItem ("Supprimer", [this, songId, controlId]
+    menu.addItem (ui::text ("Supprimer"), [this, songId, controlId]
     {
         auto s = show().getSongById (songId);
         beginEdit();
@@ -1434,13 +1434,13 @@ void TimelineView::showAddTrackMenu()
 {
     juce::PopupMenu menu;
 
-    menu.addItem ("Piste audio", [this]
+    menu.addItem (ui::text ("Piste audio"), [this]
     {
         beginEdit();
         selectTrack (show().addTrack (currentSong(), "Audio " + juce::String (numTracks() + 1)).getId());
     });
 
-    menu.addItem ("Piste MIDI", [this]
+    menu.addItem (ui::text ("Piste MIDI"), [this]
     {
         beginEdit();
         selectTrack (show().addTrack (currentSong(), "MIDI " + juce::String (numTracks() + 1), true).getId());
@@ -1509,7 +1509,7 @@ void TimelineView::renameMidiClip (const juce::String& clipId)
         return;
 
     auto songId = currentSong().getId();
-    ui::askForText (nameDialog, "Renommer le clip", clip.getName(), [this, songId, clipId] (const juce::String& newName)
+    ui::askForText (nameDialog, ui::text ("Renommer le clip"), clip.getName(), [this, songId, clipId] (const juce::String& newName)
     {
         if (auto c = show().getSongById (songId).getMidiClipById (clipId); c.isValid())
         {
@@ -1526,7 +1526,7 @@ void TimelineView::showMidiClipMenu (const juce::String& clipId)
     juce::PopupMenu menu;
     menu.addItem (ui::text ("Éditer…"), [this, clipId] { openMidiEditor (clipId); });
     menu.addItem (ui::text ("Renommer…"), [this, clipId] { renameMidiClip (clipId); });
-    menu.addItem ("Dupliquer", [this, songId, clipId]
+    menu.addItem (ui::text ("Dupliquer"), [this, songId, clipId]
     {
         auto song = show().getSongById (songId);
         if (auto clip = song.getMidiClipById (clipId); clip.isValid())
@@ -1536,7 +1536,7 @@ void TimelineView::showMidiClipMenu (const juce::String& clipId)
         }
     });
     menu.addSeparator();
-    menu.addItem ("Supprimer le clip", [this] { deleteSelectedEvent(); });
+    menu.addItem (ui::text ("Supprimer le clip"), [this] { deleteSelectedEvent(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
@@ -1905,12 +1905,12 @@ void TimelineView::showAutomationLaneMenu (const juce::String& laneId)
             }
         });
         menu.addSeparator();
-        menu.addItem ("Ajouter une automation...", [this] { showAddAutomationMenu(); });
+        menu.addItem (ui::text ("Ajouter une automation..."), [this] { showAddAutomationMenu(); });
         menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
         return;
     }
 
-    menu.addItem ("Effacer les points", [this, songId, laneId]
+    menu.addItem (ui::text ("Effacer les points"), [this, songId, laneId]
     {
         if (auto lane = show().getSongById (songId).getAutomationLaneById (laneId); lane.isValid())
         {
@@ -1928,7 +1928,7 @@ void TimelineView::showAutomationLaneMenu (const juce::String& laneId)
         }
     });
     menu.addSeparator();
-    menu.addItem ("Ajouter une automation...", [this] { showAddAutomationMenu(); });
+    menu.addItem (ui::text ("Ajouter une automation..."), [this] { showAddAutomationMenu(); });
     menu.showMenuAsync (juce::PopupMenu::Options().withMousePosition());
 }
 
@@ -2537,7 +2537,7 @@ void TimelineView::addFiles (const juce::StringArray& paths, double startBeat, j
 
 void TimelineView::chooseFilesToImport (double startBeat, juce::String targetTrackId)
 {
-    chooser = std::make_unique<juce::FileChooser> ("Importer des fichiers audio ou MIDI",
+    chooser = std::make_unique<juce::FileChooser> (ui::text ("Importer des fichiers audio ou MIDI"),
                                                    juce::File::getSpecialLocation (juce::File::userMusicDirectory),
                                                    engine.getFormatManager().getWildcardForAllFormats() + ";*.mid;*.midi");
 
@@ -2566,7 +2566,7 @@ void TimelineView::showEventMenu (const juce::String& eventId)
     {
         if (auto event = currentSong().getEventById (eventId); event.isValid()) { beginEdit(); event.setGainDb (0.0); }
     });
-    menu.addItem ("Supprimer les fondus", [this, eventId]
+    menu.addItem (ui::text ("Supprimer les fondus"), [this, eventId]
     {
         if (auto event = currentSong().getEventById (eventId); event.isValid())
         {
@@ -2587,7 +2587,7 @@ void TimelineView::showLaneMenu (double beat, const juce::String& trackId)
 
     if (isMidiTrack (trackId))
     {
-        menu.addItem ("Nouveau clip MIDI ici", [this, beat, trackId] { addMidiClipAt (beat, trackId); });
+        menu.addItem (ui::text ("Nouveau clip MIDI ici"), [this, beat, trackId] { addMidiClipAt (beat, trackId); });
         menu.addItem (ui::text ("Importer un fichier MIDI ici…"), [this, beat, trackId] { chooseFilesToImport (beat, trackId); });
     }
     else
@@ -2596,12 +2596,12 @@ void TimelineView::showLaneMenu (double beat, const juce::String& trackId)
     }
 
     menu.addSeparator();
-    menu.addItem ("Nouvelle piste audio", [this]
+    menu.addItem (ui::text ("Nouvelle piste audio"), [this]
     {
         beginEdit();
         selectTrack (show().addTrack (currentSong(), "Audio " + juce::String (numTracks() + 1)).getId());
     });
-    menu.addItem ("Nouvelle piste MIDI", [this]
+    menu.addItem (ui::text ("Nouvelle piste MIDI"), [this]
     {
         beginEdit();
         selectTrack (show().addTrack (currentSong(), "MIDI " + juce::String (numTracks() + 1), true).getId());
@@ -2621,11 +2621,11 @@ void TimelineView::showTrackMenu (const juce::String& trackId)
     };
 
     if (! isMidiTrack (trackId))
-        menu.addItem ("MIDI learn : volume", [learn] { learn ("volume"); });
+        menu.addItem (ui::text ("MIDI learn : volume"), [learn] { learn ("volume"); });
 
-    menu.addItem ("MIDI learn : mute",   [learn] { learn ("mute"); });
+    menu.addItem (ui::text ("MIDI learn : mute"),   [learn] { learn ("mute"); });
     menu.addSeparator();
-    menu.addItem ("Supprimer la piste", [this, trackId]
+    menu.addItem (ui::text ("Supprimer la piste"), [this, trackId]
     {
         if (auto track = show().getTrackById (trackId); track.isValid())
         {
@@ -2828,7 +2828,7 @@ void TimelineView::updateToolbar()
     songLabel.setText (song.getName() + ui::text ("   ·   ")
                          + juce::String (song.getTempoAt (0.0), 1) + " BPM  "
                          + juce::String (sig.numerator) + "/" + juce::String (sig.denominator)
-                         + ui::text ("   ·   ") + juce::String (song.getLengthBars()) + " mesures",
+                         + ui::text ("   ·   ") + juce::String (song.getLengthBars()) + ui::text (" mesures"),
                        juce::dontSendNotification);
 }
 

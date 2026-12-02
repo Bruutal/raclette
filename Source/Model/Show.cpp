@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <functional>
 #include <limits>
+#include "../App/Translation.h"
 
 namespace rc
 {
@@ -207,8 +208,8 @@ namespace rc
             {
                 case programChange: return "Program Change";
                 case 1:   return "Modulation (CC 1)";
-                case 2:   return "Souffle (CC 2)";
-                case 4:   return "Pied (CC 4)";
+                case 2:   return rc::tr ("Souffle (CC 2)");
+                case 4:   return rc::tr ("Pied (CC 4)");
                 case 7:   return "Volume (CC 7)";
                 case 10:  return "Pan (CC 10)";
                 case 11:  return "Expression (CC 11)";
@@ -818,9 +819,9 @@ namespace rc
     std::unique_ptr<Show> Show::createDemo()
     {
         auto show = std::make_unique<Show>();
-        show->setName (juce::String::fromUTF8 ("Show de démonstration"));
+        show->setName (rc::tr ("Show de démonstration"));
 
-        auto a = show->addSong ("Chanson A");
+        auto a = show->addSong (rc::tr ("Chanson A"));
         show->addTrack (a, "Audio 1");
         show->addTrack (a, "Audio 2");
         a.setTempo (120.0);
@@ -828,12 +829,12 @@ namespace rc
         a.setLengthBars (16);
         a.setEndAction (EndAction::nextSong);
         a.addPart ("Intro", 0);
-        a.addPart ("Couplet", 4);
-        a.addPart ("Refrain", 8).setTempo (140.0);      // le refrain accélère
+        a.addPart (rc::tr ("Couplet"), 4);
+        a.addPart (rc::tr ("Refrain"), 8).setTempo (140.0);      // le refrain accélère
         a.addPart ("Outro", 12).setTempo (120.0);
 
-        auto b = show->addSong ("Chanson B");
-        auto c = show->addSong ("Ballade (hors setlist)");
+        auto b = show->addSong (rc::tr ("Chanson B"));
+        auto c = show->addSong (rc::tr ("Ballade (hors setlist)"));
         c.setTempo (70.0);
         c.setLengthBars (24);
         c.addPart ("Intro", 0);
@@ -842,11 +843,11 @@ namespace rc
         b.setLengthBars (12);
         b.setEndAction (EndAction::stop);
         b.addPart ("Intro", 0);
-        b.addPart ("Couplet", 4);
+        b.addPart (rc::tr ("Couplet"), 4);
         auto final = b.addPart ("Final", 8);              // le final repasse en 4/4
         final.setTimeSig (4, 4);
 
-        show->getActiveSetlist().setName ("Set principal");
+        show->getActiveSetlist().setName (rc::tr ("Set principal"));
         show->insertSetlistEntry (a.getId(), -1);
         show->insertSetlistEntry (b.getId(), -1);
 
@@ -1740,12 +1741,12 @@ namespace rc
     juce::String MidiMapping::describe() const
     {
         juce::String text ("CC " + juce::String (getCC()));
-        text << juce::String::fromUTF8 (" · ") << (getChannel() == 0 ? juce::String ("tous canaux")
-                                                                      : "canal " + juce::String (getChannel()));
-        text << juce::String::fromUTF8 (" · ") << (getDevice().isEmpty() ? juce::String ("tous les ports") : getDevice());
+        text << juce::String::fromUTF8 (" · ") << (getChannel() == 0 ? juce::String (rc::tr ("tous canaux"))
+                                                                      : rc::tr ("canal ") + juce::String (getChannel()));
+        text << juce::String::fromUTF8 (" · ") << (getDevice().isEmpty() ? juce::String (rc::tr ("tous les ports")) : getDevice());
 
         if (isToggle())
-            text << " (bascule)";
+            text << rc::tr (" (bascule)");
 
         return text;
     }

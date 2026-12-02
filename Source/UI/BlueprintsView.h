@@ -36,10 +36,10 @@ public:
         renameButton.setButtonText (ui::text ("Renommer…"));
         renameButton.onClick = [this] { renameSelected(); };
 
-        deleteButton.setButtonText ("Supprimer");
+        deleteButton.setButtonText (ui::text ("Supprimer"));
         deleteButton.onClick = [this] { deleteSelected(); };
 
-        folderButton.setButtonText ("Ouvrir le dossier");
+        folderButton.setButtonText (ui::text ("Ouvrir le dossier"));
         folderButton.setTooltip (library->getFolder().getFullPathName());
         folderButton.onClick = []
         {
@@ -48,7 +48,7 @@ public:
             folder.startAsProcess();
         };
 
-        refreshButton.setButtonText ("Actualiser");
+        refreshButton.setButtonText (ui::text ("Actualiser"));
         refreshButton.setTooltip (ui::text ("Relit le dossier (blueprints copiés à la main)"));
         refreshButton.onClick = [this] { library->refresh(); };
 
@@ -204,7 +204,7 @@ private:
             return;
 
         auto file = b->file;
-        ui::askForText (nameDialog, "Renommer le blueprint", b->name, [this, file] (const juce::String& name)
+        ui::askForText (nameDialog, ui::text ("Renommer le blueprint"), b->name, [this, file] (const juce::String& name)
         {
             if (! library->rename (file, name))
                 juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, app::name(),
@@ -221,8 +221,8 @@ private:
         auto file = b->file;
         auto message = ui::text ("Supprimer « ") + b->name + ui::text (" » ? Les projets qui l'ont utilisé gardent leurs nodes.");
 
-        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "Supprimer le blueprint", message,
-                                            "Supprimer", "Annuler", this,
+        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, ui::text ("Supprimer le blueprint"), message,
+                                            ui::text ("Supprimer"), ui::text ("Annuler"), this,
                                             juce::ModalCallbackFunction::create (
                                                 [safe = juce::Component::SafePointer<BlueprintsView> (this), file] (int result)
         {
