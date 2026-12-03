@@ -997,7 +997,7 @@ private:
             result.push_back ({ id, rack::midiChannel, true, pinPosition (v, true, v.pins.numInputs), {}, v.pins.midiInName });
 
             for (int k = 0; k < v.pins.extraMidiInputs.size(); ++k)
-                result.push_back ({ id, rack::extraMidiChannel (k), true, pinPosition (v, true, v.pins.numInputs + 1 + k), {},
+                result.push_back ({ id, k < (int) v.pins.extraMidiInputChannels.size() ? v.pins.extraMidiInputChannels[(size_t) k] : rack::extraMidiChannel (k), true, pinPosition (v, true, v.pins.numInputs + 1 + k), {},
                                     v.pins.extraMidiInputs[k] });
         }
 
@@ -1010,7 +1010,7 @@ private:
             result.push_back ({ id, rack::midiChannel, false, pinPosition (v, false, v.pins.numOutputs), {}, v.pins.midiOutName });
 
             for (int k = 0; k < extras; ++k)
-                result.push_back ({ id, rack::extraMidiChannel (k), false, pinPosition (v, false, v.pins.numOutputs + 1 + k), {},
+                result.push_back ({ id, k < (int) v.pins.extraMidiOutputChannels.size() ? v.pins.extraMidiOutputChannels[(size_t) k] : rack::extraMidiChannel (k), false, pinPosition (v, false, v.pins.numOutputs + 1 + k), {},
                                     v.pins.extraMidiOutputs[k] });
         }
 
@@ -1335,7 +1335,11 @@ private:
             auto label = pin.label;
 
             g.setColour (juce::Colours::white.withAlpha (0.75f * alpha));
-            auto labelArea = juce::Rectangle<float> (r.getWidth() / 2.0f - 12.0f, pinSpacing).withCentre (pin.position);
+            // Broches d'un seul côté (entrées / sorties de l'interface) : toute la largeur pour les noms
+            auto oneSided = pin.isInput ? (v.pins.numOutputs == 0 && ! v.pins.midiOut)
+                                        : (v.pins.numInputs == 0 && ! v.pins.midiIn);
+            auto labelWidth = oneSided ? r.getWidth() - 24.0f : r.getWidth() / 2.0f - 12.0f;
+            auto labelArea = juce::Rectangle<float> (labelWidth, pinSpacing).withCentre (pin.position);
 
             if (pin.isInput)
                 g.drawText (label, labelArea.withX (pin.position.x + 10.0f), juce::Justification::centredLeft, true);

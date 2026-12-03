@@ -144,6 +144,7 @@ set(RACLETTE_SOURCES
     Source/Engine/MidiToolModules.h
     Source/Engine/MidiToolModules.cpp
     Source/Engine/SampleLauncher.h
+    Source/Engine/MidiPorts.h
     Source/Engine/SampleLauncher.cpp
     Source/Engine/Modules.h
     Source/Engine/Modules.cpp

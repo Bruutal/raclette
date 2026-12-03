@@ -148,6 +148,7 @@ namespace rc::ids
     inline const juce::Identifier forcedStop     ("forcedStop");
     inline const juce::Identifier modMidiInputs  ("modMidiInputs");
     inline const juce::Identifier padLabel       ("padLabel");
+    inline const juce::Identifier midiPorts      ("midiPorts");
     inline const juce::Identifier velocityLow    ("velocityLow");
     inline const juce::Identifier velocityHigh   ("velocityHigh");
 }

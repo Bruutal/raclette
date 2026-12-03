@@ -46,6 +46,8 @@ namespace rc::modules
         virtual int getNumExtraMidiOutputs() const = 0;
         virtual juce::String getExtraMidiOutputName (int index) const = 0;
         virtual juce::String getMainMidiOutputName() const       { return rc::tr ("Tous"); }
+        /** Une sortie en plus peut être masquée dans le rack (appareil MIDI absent) ; ses câbles restent. */
+        virtual bool isExtraMidiOutputActive (int) const          { return true; }
 
         /** Messages de la sortie `index` pour le bloc en cours (rempli par processBlock). */
         virtual const juce::MidiBuffer& getExtraMidiOutput (int index) const = 0;
@@ -81,6 +83,7 @@ namespace rc::modules
         virtual int getNumExtraMidiInputs() const = 0;
         virtual juce::String getExtraMidiInputName (int index) const = 0;
         virtual juce::String getMainMidiInputName() const        { return "MIDI"; }
+        virtual bool isExtraMidiInputActive (int) const           { return true; }
 
         /** Thread audio, avant le processBlock du module : messages de l'entrée `index`. */
         virtual void receiveExtraMidi (int index, const juce::MidiBuffer&) = 0;

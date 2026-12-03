@@ -195,7 +195,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     stays at the start of a bar); double-click a marker to edit it; right-click or Del to delete it.
     At the same position, these events take precedence over the part's.
   - **MIDI tracks** ("+ Track" → MIDI track): a rack node with a MIDI output, wired by default to
-    the interface's MIDI output (rewire it to a VST instrument if needed). Output channel chosen in
+    "All outputs" on the MIDI outputs node (rewire it to a specific output or a VST instrument if
+    needed). Output channel chosen in
     the track header; mute, solo, MIDI learn, snapshots.
   - **MIDI clips**: double-click a MIDI track to create a one-bar clip, drag to move, right edge
     for the length, right-click to rename / duplicate / delete. Dropped .mid files become clips
@@ -256,7 +257,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - files go to "<project> - Enregistrements" next to the project (otherwise
     Documents/<name>/Enregistrements); one "<name> <date>" folder per multitrack session.
 - **Panic** (transport bar button, Esc, Edit menu): stop, and silence everything on all 16
-  channels (notes, sound, sustain) in plugins, MIDI tracks and the interface's MIDI output; plugin
+  channels (notes, sound, sustain) in plugins, MIDI tracks and every MIDI output of the interface; plugin
   internal buffers (reverb, delay tails) are cleared.
 - **Shortcuts** (Shortcuts tab): play / stop, stop, start of song, previous / next song and part,
   click, record mode, panic, Live mode — reassignable, remembered, and active everywhere: every
@@ -316,6 +317,10 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   The tracks of each song occupy the same area of the rack.
   - Nodes: the interface's audio and MIDI inputs / outputs (only the channels enabled in the
     Audio / MIDI tab appear), one node per timeline track, the click, the plugins.
+  - **MIDI inputs / MIDI outputs**: one pin per MIDI device, named after it, plus a shared pin at
+    the top: "All ports" (every input merged) and "All outputs" (sent to every ticked output). Each
+    show remembers the devices it has seen, in order: an unplugged or unticked device keeps its
+    place, its pin is hidden and its cables come back with it.
   - Wiring: drag from one pin to another (round = audio, square = MIDI). Right-click a cable, or
     select it + Del, to delete it.
   - Plugins: right-click the background or "+ Plugin"; double-click for the editor; right-click
@@ -402,8 +407,9 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - inputs / outputs mono by default (stereo optional), adjustable count (right-click >
     Configure…); right-click a pin to name an input / output; double-click for the editor; every
     setting is a parameter (MIDI learn, snapshots) and is saved in the project.
-- **Audio / MIDI**: driver, channels, buffer, MIDI ports. The chosen MIDI output receives the click
-  notes.
+- **Audio / MIDI**: driver, channels, buffer, MIDI inputs; **several MIDI outputs** to tick (each one
+  has its pin on the rack's MIDI outputs node). The click notes go wherever their MIDI cable leads
+  (by default: all outputs).
 - **Plugins**: VST3 scan (+ AU on macOS), remembered.
 - **Language**: English or French. By default ("Automatic"), the system's: French if Windows /
   macOS is set to French, English otherwise. Changed in File › Preferences › Language, applied at

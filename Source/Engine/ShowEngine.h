@@ -130,6 +130,7 @@ public:
         juce::StringArray inputKeys, outputKeys;   // clé de renommage par broche (vide : non renommable)
         juce::StringArray extraMidiOutputs;        // sorties MIDI en plus (nom de chacune)
         juce::StringArray extraMidiInputs;         // entrées MIDI en plus (nom de chacune)
+        std::vector<int> extraMidiOutputChannels, extraMidiInputChannels;   // canal de chacune (-2, -3…)
         juce::String midiInName { "MIDI" }, midiOutName { "MIDI" };   // broches MIDI normales
         bool missing = false;           // plugin introuvable ou impossible à charger
         bool inactive = false;          // plugin éteint en ce moment (activité par chanson)
@@ -262,6 +263,7 @@ private:
     void attach (std::unique_ptr<rc::Show>, const juce::File&);
     void compile();
     void syncRack();
+    void syncMidiPorts();                           // appareils MIDI -> ports du show et du graphe
     std::unique_ptr<juce::AudioProcessor> createProcessor (const rc::RackNode&);
     void removeGraphNode (const juce::String& nodeId);
     void syncNodeParameters();                      // modèle -> paramètres des nodes

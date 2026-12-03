@@ -1,8 +1,10 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_audio_devices/juce_audio_devices.h>
 #include "Playback.h"
 #include "OutputMeter.h"
+#include <array>
 
 /**
     Le graphe audio temps réel de Raclette.
@@ -67,8 +69,46 @@ public:
         return juce::isPositiveAndBelow (index, maxLfos) ? lfoValues[index].load() : 0.0f;
     }
 
+    void prepareToPlay (double sampleRate, int blockSize) override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     using juce::AudioProcessorGraph::processBlock;
+
+    // --- Ports MIDI de l'interface -------------------------------------------------
+    // Chaque appareil MIDI (entrée ou sortie) a un « port » : son indice est sa place dans la
+    // liste du show (stable : un appareil débranché garde sa place, et ses câbles). Les nodes
+    // « Entrées MIDI » et « Sorties MIDI » du rack ont une broche par port, plus une broche
+    // commune (toutes les entrées réunies / envoi à toutes les sorties).
+    static constexpr int maxMidiPorts = 32;
+
+    /** Thread de l'interface : ports d'entrée (noms d'appareils) ; active[k] : appareil présent. */
+    void setMidiInputPorts (const juce::StringArray& names, const juce::Array<bool>& active);
+
+    /** Thread de l'interface : ports de sortie et appareils ouverts (nullptr : absent). */
+    void setMidiOutputPorts (const juce::StringArray& names, const std::vector<juce::MidiOutput*>& outputs);
+
+    /** Thread de l'interface : plus aucun envoi vers les appareils (avant de les fermer). */
+    void clearMidiOutputs();
+
+    /** Thread MIDI : message reçu d'un appareil d'entrée (rangé dans son port). */
+    void handleMidiPortMessage (const juce::String& deviceName, const juce::MidiMessage&);
+
+    // Lus par les nodes du rack (thread audio, sauf noms et états : thread de l'interface)
+    int getNumMidiInputPorts() const noexcept                   { return numInputPorts.load(); }
+    int getNumMidiOutputPorts() const noexcept                  { return numOutputPorts.load(); }
+    juce::String getMidiInputPortName (int k) const             { return inputPortNames[k]; }
+    juce::String getMidiOutputPortName (int k) const            { return outputPortNames[k]; }
+    bool isMidiInputPortActive (int k) const                    { return inputPortActive[k]; }
+    bool isMidiOutputPortActive (int k) const                   { return outputPortActive[k]; }
+
+    const juce::MidiBuffer& getAllMidiInputs() const noexcept   { return allMidiInputs; }
+    const juce::MidiBuffer& getMidiInputPort (int k) const noexcept
+    {
+        return portInputs[(size_t) juce::jlimit (0, maxMidiPorts - 1, k)];
+    }
+    juce::MidiBuffer& getMidiOutputPort (int k) noexcept
+    {
+        return portOutputs[(size_t) juce::jlimit (0, maxMidiPorts - 1, k)];
+    }
 
     /** Contexte du bloc en cours : à lire uniquement depuis processBlock d'un node. */
     const rc::playback::BlockContext& getBlockContext() const noexcept   { return context; }
@@ -116,6 +156,17 @@ private:
     double lfoPhase[maxLfos] {};
     std::atomic<float> lfoValues[maxLfos] {};
     void processGraph (juce::AudioBuffer<float>&, juce::MidiBuffer&);   // transport + graphe
+
+    // Ports MIDI
+    juce::SpinLock inputPortLock, outputPortLock;
+    std::atomic<int> numInputPorts { 0 }, numOutputPorts { 0 };
+    juce::StringArray inputPortNames, outputPortNames;                 // thread de l'interface
+    juce::Array<bool> inputPortActive, outputPortActive;               // idem
+    std::array<juce::String, maxMidiPorts> inputPortDevices;           // sous inputPortLock (thread MIDI)
+    std::array<juce::MidiMessageCollector, maxMidiPorts> collectors;   // un par port d'entrée
+    std::array<juce::MidiBuffer, maxMidiPorts> portInputs, portOutputs;
+    std::array<juce::MidiOutput*, maxMidiPorts> outputDevices {};      // sous outputPortLock
+    juce::MidiBuffer allMidiInputs;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ShowGraph)
 };

@@ -1279,6 +1279,19 @@ namespace rc
             state.removeProperty (ids::forcedStop, nullptr);
     }
 
+    juce::StringArray RackNode::getMidiPorts() const
+    {
+        juce::StringArray ports;
+        ports.addLines (state[ids::midiPorts].toString());
+        ports.removeEmptyStrings();
+        return ports;
+    }
+
+    void RackNode::setMidiPorts (const juce::StringArray& ports)
+    {
+        state.setProperty (ids::midiPorts, ports.joinIntoString ("\n"), nullptr);
+    }
+
     void RackNode::setPadLabel (const juce::String& text)   { state.setProperty (ids::padLabel, text, undo); }
 
     int RackNode::getNumSamples() const
@@ -1436,7 +1449,7 @@ namespace rc
         ensureFixed (rack::midiIn,   "Entrées MIDI",  { 40.0f, 250.0f });
         ensureFixed (rack::click,    "Clic",          { 40.0f, 350.0f });
         ensureFixed (rack::audioOut, "Sorties audio", { 1000.0f, 40.0f });
-        ensureFixed (rack::midiOut,  "Sortie MIDI",   { 1000.0f, 250.0f });
+        ensureFixed (rack::midiOut,  "Sorties MIDI",  { 1000.0f, 250.0f });
         ensureFixed (rack::console,  "Console",       { 0.0f, 0.0f });
 
         for (auto songTree : getSongsTree())
@@ -1487,6 +1500,10 @@ namespace rc
 
         for (auto n : getNodesTree())
         {
+            // La sortie MIDI unique est devenue « Sorties MIDI » (une broche par appareil)
+            if (n[ids::type].toString() == rack::midiOut && n[ids::name].toString() == "Sortie MIDI")
+                n.setProperty (ids::name, juce::String ("Sorties MIDI"), nullptr);
+
             if (n[ids::type].toString() != rack::module)
                 continue;
 

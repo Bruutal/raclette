@@ -5,6 +5,7 @@
 #include "Macros.h"
 #include "SequencerModules.h"
 #include "SampleLauncher.h"
+#include "MidiPorts.h"
 #include "Metering.h"
 #include "../App/AppInfo.h"
 #include <juce_cryptography/juce_cryptography.h>   // MD5 : samples identiques
@@ -1722,10 +1723,56 @@ void ShowEngine::releaseRetired (bool all)
 //==============================================================================
 // Graphe
 //==============================================================================
+void ShowEngine::syncMidiPorts()
+{
+    // Appareils MIDI actifs en ce moment : entrées activées (onglet Audio / MIDI), sorties cochées
+    juce::StringArray inputsOn, outputsOn = audio.getEnabledMidiOutputs();
+    auto& devices = audio.getDeviceManager();
+
+    for (auto& device : juce::MidiInput::getAvailableDevices())
+        if (devices.isMidiInputDeviceEnabled (device.identifier))
+            inputsOn.addIfNotAlreadyThere (device.name);
+
+    // Liste du show : un nouvel appareil prend la place suivante ; un appareil absent garde la
+    // sienne (sa broche est masquée, ses câbles restent).
+    auto extend = [] (RackNode node, const juce::StringArray& active)
+    {
+        if (! node.isValid())
+            return juce::StringArray();
+
+        auto ports = node.getMidiPorts();
+        auto before = ports.size();
+
+        for (auto& name : active)
+            if (ports.size() < ShowGraph::maxMidiPorts)
+                ports.addIfNotAlreadyThere (name);
+
+        if (ports.size() != before)
+            node.setMidiPorts (ports);
+
+        return ports;
+    };
+
+    auto inputPorts = extend (show->getRackNodeById (rack::midiIn), inputsOn);
+    auto outputPorts = extend (show->getRackNodeById (rack::midiOut), outputsOn);
+
+    juce::Array<bool> inputActive;
+    for (auto& name : inputPorts)
+        inputActive.add (inputsOn.contains (name));
+
+    std::vector<juce::MidiOutput*> outputDevices;
+    for (auto& name : outputPorts)
+        outputDevices.push_back (outputsOn.contains (name) ? audio.getOpenMidiOutput (name) : nullptr);
+
+    audio.getGraph().setMidiInputPorts (inputPorts, inputActive);
+    audio.getGraph().setMidiOutputPorts (outputPorts, outputDevices);
+}
+
 void ShowEngine::syncRack()
 {
     auto& graph = audio.getGraph();
     updateConsoleChannelMap();
+    syncMidiPorts();
 
     // --- 1. Nodes -------------------------------------------------------------------
     std::set<juce::String> wanted;
@@ -2341,8 +2388,8 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
 
     if (type == rack::audioIn)   return std::make_unique<IO> (IO::audioInputNode);
     if (type == rack::audioOut)  return std::make_unique<IO> (IO::audioOutputNode);
-    if (type == rack::midiIn)    return std::make_unique<IO> (IO::midiInputNode);
-    if (type == rack::midiOut)   return std::make_unique<IO> (IO::midiOutputNode);
+    if (type == rack::midiIn)    return metering::makeMetered<modules::MidiInputsNode> (graph);   // une broche par appareil
+    if (type == rack::midiOut)   return std::make_unique<modules::MidiOutputsNode> (graph);
     if (type == rack::click)     return metering::makeMetered<nodes::ClickNode> (graph, node.getId());
 
     if (type == rack::console)
@@ -2509,7 +2556,7 @@ void ShowEngine::capturePluginState (const juce::String& nodeId)
 
 metering::OutputMeter* ShowEngine::getOutputMeter (const juce::String& nodeId)
 {
-    if (nodeId == rack::audioIn || nodeId == rack::midiIn)
+    if (nodeId == rack::audioIn)
         return &audio.getGraph().inputMeter;
 
     return dynamic_cast<metering::OutputMeter*> (getProcessor (nodeId));
@@ -2534,8 +2581,13 @@ ShowEngine::PinInfo ShowEngine::getPinInfo (const RackNode& node)
 
         if (auto* multi = dynamic_cast<modules::MultiMidiOutput*> (processor))
         {
+            // Une broche par sortie en plus active (appareil MIDI absent : broche masquée, câbles gardés)
             for (int k = 0; k < multi->getNumExtraMidiOutputs(); ++k)
-                info.extraMidiOutputs.add (multi->getExtraMidiOutputName (k));
+                if (multi->isExtraMidiOutputActive (k))
+                {
+                    info.extraMidiOutputs.add (multi->getExtraMidiOutputName (k));
+                    info.extraMidiOutputChannels.push_back (rack::extraMidiChannel (k));
+                }
 
             if (multi->getNumExtraMidiOutputs() > 0)
                 info.midiOutName = multi->getMainMidiOutputName();
@@ -2544,7 +2596,11 @@ ShowEngine::PinInfo ShowEngine::getPinInfo (const RackNode& node)
         if (auto* multi = dynamic_cast<modules::MultiMidiInput*> (processor))
         {
             for (int k = 0; k < multi->getNumExtraMidiInputs(); ++k)
-                info.extraMidiInputs.add (multi->getExtraMidiInputName (k));
+                if (multi->isExtraMidiInputActive (k))
+                {
+                    info.extraMidiInputs.add (multi->getExtraMidiInputName (k));
+                    info.extraMidiInputChannels.push_back (rack::extraMidiChannel (k));
+                }
 
             info.midiInName = multi->getMainMidiInputName();
         }

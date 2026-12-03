@@ -23,6 +23,67 @@ ShowGraph::ShowGraph()
         console.inputMap[i] = i < Console::maxChannels ? i : -1;
         console.outputMap[i] = i < Console::maxChannels ? i : -1;
     }
+
+    // Ports MIDI : tampons alloués une fois pour toutes (rien n'est alloué sur le thread audio)
+    for (auto& c : collectors)   c.reset (48000.0);
+    for (auto& b : portInputs)   b.ensureSize (2048);
+    for (auto& b : portOutputs)  b.ensureSize (2048);
+    allMidiInputs.ensureSize (4096);
+}
+
+void ShowGraph::prepareToPlay (double sampleRate, int blockSize)
+{
+    juce::AudioProcessorGraph::prepareToPlay (sampleRate, blockSize);
+
+    for (auto& c : collectors)
+        c.reset (sampleRate > 0.0 ? sampleRate : 48000.0);
+}
+
+//==============================================================================
+// Ports MIDI de l'interface
+//==============================================================================
+void ShowGraph::setMidiInputPorts (const juce::StringArray& names, const juce::Array<bool>& active)
+{
+    inputPortNames = names;
+    inputPortActive = active;
+
+    const juce::SpinLock::ScopedLockType sl (inputPortLock);
+
+    for (int k = 0; k < maxMidiPorts; ++k)
+        inputPortDevices[(size_t) k] = k < names.size() && active[k] ? names[k] : juce::String();
+
+    numInputPorts = juce::jmin (names.size(), (int) maxMidiPorts);
+}
+
+void ShowGraph::setMidiOutputPorts (const juce::StringArray& names, const std::vector<juce::MidiOutput*>& outputs)
+{
+    outputPortNames = names;
+    outputPortActive.clearQuick();
+
+    for (int k = 0; k < names.size(); ++k)
+        outputPortActive.add (k < (int) outputs.size() && outputs[(size_t) k] != nullptr);
+
+    const juce::SpinLock::ScopedLockType sl (outputPortLock);
+
+    for (int k = 0; k < maxMidiPorts; ++k)
+        outputDevices[(size_t) k] = k < (int) outputs.size() ? outputs[(size_t) k] : nullptr;
+
+    numOutputPorts = juce::jmin (names.size(), (int) maxMidiPorts);
+}
+
+void ShowGraph::clearMidiOutputs()
+{
+    const juce::SpinLock::ScopedLockType sl (outputPortLock);   // attend la fin d'un envoi en cours
+    outputDevices.fill (nullptr);
+}
+
+void ShowGraph::handleMidiPortMessage (const juce::String& deviceName, const juce::MidiMessage& message)
+{
+    const juce::SpinLock::ScopedLockType sl (inputPortLock);
+
+    for (int k = 0; k < maxMidiPorts; ++k)
+        if (inputPortDevices[(size_t) k].isNotEmpty() && inputPortDevices[(size_t) k] == deviceName)
+            collectors[(size_t) k].addMessageToQueue (message);
 }
 
 namespace
@@ -51,13 +112,44 @@ void ShowGraph::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
             applyConsole (buffer, ch, numSamples, console.inputGain[p], console.appliedIn[p], console.inputPeak[p]);
 
     inputMeter.measureAudio (buffer, getTotalNumInputChannels());
-    inputMeter.measureMidi (midi);
+
+    // Entrées MIDI : toutes réunies (reçues par le lecteur), et chaque port à part
+    allMidiInputs.clear();
+    allMidiInputs.addEvents (midi, 0, numSamples, 0);
+
+    for (int k = 0; k < maxMidiPorts; ++k)
+    {
+        auto& port = portInputs[(size_t) k];
+        port.clear();
+
+        if (k < numInputPorts.load())
+            collectors[(size_t) k].removeNextBlockOfMessages (port, numSamples);
+    }
 
     processGraph (buffer, midi);
+    midi.clear();   // le graphe n'a plus de sortie MIDI « globale » : tout passe par les ports
 
-    // Panique : la sortie MIDI de l'interface reçoit aussi les coupures.
-    if (context.panic)
-        rc::playback::BlockContext::addPanicMessages (midi, 0);
+    // Sorties MIDI : chaque port vers son appareil ; la panique coupe aussi tous les appareils.
+    {
+        const juce::SpinLock::ScopedTryLockType sl (outputPortLock);
+
+        for (int k = 0; k < maxMidiPorts; ++k)
+        {
+            auto& port = portOutputs[(size_t) k];
+
+            if (sl.isLocked() && k < numOutputPorts.load())
+                if (auto* device = outputDevices[(size_t) k])
+                {
+                    if (context.panic)
+                        rc::playback::BlockContext::addPanicMessages (port, 0);
+
+                    if (! port.isEmpty())
+                        device->sendBlockOfMessagesNow (port);
+                }
+
+            port.clear();
+        }
+    }
 
     // Console : sorties de l'interface, après le graphe
     for (int ch = 0; ch < juce::jmin (getTotalNumOutputChannels(), buffer.getNumChannels(), (int) Console::maxMapped); ++ch)

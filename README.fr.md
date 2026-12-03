@@ -198,7 +198,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     modifier ; clic droit ou Suppr pour le supprimer. À position égale, ces événements
     l'emportent sur ceux de la partie.
   - **Pistes MIDI** (« + Piste » → Piste MIDI) : une node du rack avec une sortie MIDI, câblée par
-    défaut vers la sortie MIDI de l'interface (à recâbler vers un instrument VST si besoin).
+    défaut vers « Toutes les sorties » du node Sorties MIDI (à recâbler vers une sortie précise ou un
+    instrument VST si besoin).
     Canal de sortie au choix dans l'en-tête de piste ; mute, solo, MIDI learn, snapshots.
   - **Clips MIDI** : double-clic sur une piste MIDI pour créer un clip d'une mesure, glisser pour
     déplacer, bord droit pour la longueur, clic droit pour renommer / dupliquer / supprimer.
@@ -267,8 +268,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - fichiers dans « <projet> - Enregistrements » à côté du projet (sinon
     Documents/<nom>/Enregistrements) ; un dossier « <nom> <date> » par session multipiste.
 - **Panique** (bouton de la barre de transport, Échap, menu Édition) : arrêt, et coupure de tout
-  sur les 16 canaux (notes, son, sustain) dans les plugins, les pistes MIDI et la sortie MIDI de
-  l'interface ; les tampons internes des plugins (queues de reverb, delay) sont vidés.
+  sur les 16 canaux (notes, son, sustain) dans les plugins, les pistes MIDI et toutes les sorties MIDI
+  de l'interface ; les tampons internes des plugins (queues de reverb, delay) sont vidés.
 - **Raccourcis** (onglet Raccourcis) : lecture / arrêt, arrêt, début de la chanson, chanson et
   partie précédente / suivante, clic, mode enregistrement, panique, mode Live — réaffectables,
   mémorisés, et actifs partout : tous les onglets, l'éditeur MIDI, les fenêtres des plugins et
@@ -330,6 +331,11 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   pour les voir tous). Les pistes de chaque chanson occupent la même zone du rack.
   - Nodes : entrées / sorties audio et MIDI de l'interface (seuls les canaux activés dans
     l'onglet Audio / MIDI apparaissent), une node par piste de la timeline, le clic, les plugins.
+  - **Entrées MIDI / Sorties MIDI** : une broche par appareil MIDI, à son nom, plus une broche
+    commune en tête : « Tous les ports » (toutes les entrées réunies) et « Toutes les sorties »
+    (envoi à toutes les sorties cochées). Chaque show retient les appareils qu'il a vus, dans
+    l'ordre : un appareil débranché ou décoché garde sa place, sa broche est masquée et ses câbles
+    reviennent avec lui.
   - Câbler : glisser d'une broche à l'autre (rond = audio, carré = MIDI). Clic droit sur un câble,
     ou sélection + Suppr, pour le supprimer.
   - Plugins : clic droit sur le fond ou « + Plugin » ; double-clic pour l'éditeur ; clic droit pour
@@ -418,7 +424,9 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     Configurer…) ; clic droit sur une broche pour nommer une entrée / sortie ; double-clic
     pour l'éditeur ; tous les réglages sont des paramètres (MIDI learn, snapshots) et sont
     enregistrés dans le projet.
-- **Audio / MIDI** : pilote, canaux, buffer, ports MIDI. La sortie MIDI choisie reçoit les notes du clic.
+- **Audio / MIDI** : pilote, canaux, buffer, entrées MIDI ; **plusieurs sorties MIDI** à cocher (chacune
+  a sa broche sur le node Sorties MIDI du rack). Les notes du clic vont où son câble MIDI les mène
+  (par défaut : toutes les sorties).
 - **Plugins** : scan VST3 (+ AU sur macOS), mémorisé.
 - **Langue** : français ou anglais. Par défaut (« Automatique »), celle du système : français si
   Windows / macOS est en français, anglais sinon. Se change dans Fichier › Préférences › Langue,

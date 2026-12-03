@@ -55,7 +55,8 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 - `Resources/Translations/en.txt` : table français -> anglais, intégrée (BinaryData `RacletteData`).
 - `Source/Model` : Show (show, chansons, pistes, rack, snapshots, LFO, automation), BlueprintLibrary.
 - `Source/Engine` : ShowEngine, ShowGraph, AudioEngine, Nodes, PluginNode, Modules,
-  SequencerModules, MidiToolModules, SampleLauncher, Recording, PluginScanner (hors processus), Macros, Metering.
+  SequencerModules, MidiToolModules, SampleLauncher, MidiPorts (nodes Entrées / Sorties MIDI : une
+  broche par appareil), Recording, PluginScanner (hors processus), Macros, Metering.
 - `Source/UI` : MainComponent (onglets, menus, commandes), TimelineView, MidiEditor, RackView,
   ConsoleView, LfoView, BlueprintsView, PreferencesView, LiveView, éditeurs de modules
   (dont SampleLauncherEditor), NodeColours (couleurs des nodes, sélecteur).

@@ -149,21 +149,108 @@ private:
 };
 
 //==============================================================================
+/** Sorties MIDI : plusieurs à la fois. Chaque sortie cochée a sa broche sur le node
+    « Sorties MIDI » du rack (le sélecteur de JUCE n'en permet qu'une). */
+class MidiOutputsPanel : public juce::Component,
+                         private juce::Timer
+{
+public:
+    explicit MidiOutputsPanel (AudioEngine& e) : audioEngine (e)
+    {
+        title.setText (ui::text ("Sorties MIDI"), juce::dontSendNotification);
+        title.setFont (juce::Font (juce::FontOptions (16.0f).withStyle ("Bold")));
+        note.setText (ui::text ("Cochez les sorties utilisées : chacune a sa broche sur le node « Sorties MIDI » "
+                                "du rack (la broche « Toutes les sorties » envoie à toutes)."),
+                      juce::dontSendNotification);
+        note.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.7f));
+        note.setJustificationType (juce::Justification::topLeft);
+
+        addAndMakeVisible (title);
+        addAndMakeVisible (note);
+        refresh();
+        startTimerHz (1);   // appareils branchés / débranchés
+    }
+
+    int getPreferredHeight() const   { return 24 + 40 + juce::jmax (1, toggles.size()) * 24 + 4; }
+
+    void resized() override
+    {
+        auto r = getLocalBounds();
+        title.setBounds (r.removeFromTop (24));
+        note.setBounds (r.removeFromTop (40));
+
+        for (auto* t : toggles)
+            t->setBounds (r.removeFromTop (24));
+
+        emptyLabel.setBounds (r.removeFromTop (24));
+    }
+
+    std::function<void()> onLayoutChanged;
+
+private:
+    void timerCallback() override   { refresh(); }
+
+    void refresh()
+    {
+        juce::StringArray names;
+        for (auto& device : juce::MidiOutput::getAvailableDevices())
+            names.addIfNotAlreadyThere (device.name);
+
+        auto enabled = audioEngine.getEnabledMidiOutputs();
+
+        if (names != shownNames)
+        {
+            shownNames = names;
+            toggles.clear();
+
+            for (auto& name : names)
+            {
+                auto* toggle = toggles.add (new juce::ToggleButton (name));
+                toggle->onClick = [this, name, toggle] { audioEngine.setMidiOutputEnabled (name, toggle->getToggleState()); };
+                addAndMakeVisible (toggle);
+            }
+
+            emptyLabel.setText (ui::text ("Aucune sortie MIDI disponible."), juce::dontSendNotification);
+            addChildComponent (emptyLabel);
+            emptyLabel.setVisible (names.isEmpty());
+
+            resized();
+            if (onLayoutChanged != nullptr)
+                onLayoutChanged();
+        }
+
+        for (auto* t : toggles)
+            t->setToggleState (enabled.contains (t->getButtonText()), juce::dontSendNotification);
+    }
+
+    AudioEngine& audioEngine;
+    juce::Label title, note, emptyLabel;
+    juce::OwnedArray<juce::ToggleButton> toggles;
+    juce::StringArray shownNames;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MidiOutputsPanel)
+};
+
+//==============================================================================
 /** Choix du pilote (ASIO / WASAPI / CoreAudio), des canaux, du buffer et du MIDI. */
 class AudioSettingsView : public juce::Component
 {
 public:
     explicit AudioSettingsView (AppEngine& e)
         : bufferPanel (e.getAudioDeviceManager()),
+          midiOutputs (e.getAudioEngine()),
           selector (e.getAudioDeviceManager(),
                     0, 256,   // entrées audio : min, max
                     1, 256,   // sorties audio : min, max
                     true,     // afficher les entrées MIDI
-                    true,     // afficher la sortie MIDI
+                    false,    // pas la sortie MIDI unique de JUCE : plusieurs sorties, à droite
                     false,    // canaux individuels (pas de paires stéréo) : utile pour la console
                     false)    // options avancées visibles
     {
+        midiOutputs.onLayoutChanged = [this] { resized(); };
+
         addAndMakeVisible (bufferPanel);
+        addAndMakeVisible (midiOutputs);
         addAndMakeVisible (selector);
     }
 
@@ -172,13 +259,29 @@ public:
         auto area = getLocalBounds().reduced (16);
         auto width = juce::jmin (720, area.getWidth());
 
+        // Sorties MIDI : à droite si la place le permet, sinon sous le buffer
+        auto side = area.getWidth() - width - 24 >= 280;
+        auto right = side ? area.withTrimmedLeft (width + 24) : juce::Rectangle<int>();
+
         bufferPanel.setBounds (area.removeFromTop (110).withWidth (width));
         area.removeFromTop (12);
+
+        if (side)
+        {
+            midiOutputs.setBounds (right.withHeight (midiOutputs.getPreferredHeight()).withWidth (juce::jmin (420, right.getWidth())));
+        }
+        else
+        {
+            midiOutputs.setBounds (area.removeFromTop (midiOutputs.getPreferredHeight()).withWidth (width));
+            area.removeFromTop (12);
+        }
+
         selector.setBounds (area.withWidth (width));
     }
 
 private:
     BufferSizePanel                    bufferPanel;
+    MidiOutputsPanel                   midiOutputs;
     juce::AudioDeviceSelectorComponent selector;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioSettingsView)

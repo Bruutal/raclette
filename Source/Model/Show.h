@@ -652,6 +652,11 @@ namespace rc
         bool isForcedStop() const         { return state[ids::forcedStop]; }
         void setForcedStop (bool);
 
+        /** Nodes Entrées / Sorties MIDI : appareils MIDI vus par ce show, dans l'ordre de leurs broches
+            (stable : un appareil absent garde sa place et ses câbles). Non annulable. */
+        juce::StringArray getMidiPorts() const;
+        void setMidiPorts (const juce::StringArray&);
+
         // Sample launcher : texte de la touche et samples (plage de vélocité de chacun)
         struct SampleSlot
         {
