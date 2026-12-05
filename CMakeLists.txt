@@ -10,7 +10,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Version minimale de macOS")
 # Windows : runtime C++ statique, pour distribuer l'appli sans redistribuable VC++
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project(Raclette VERSION 1.2.0)
+project(Raclette VERSION 1.3.0)
 
 # ---------------------------------------------------------------------------
 # Identité de l'application : c'est ICI qu'on la renomme.
