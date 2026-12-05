@@ -2,6 +2,8 @@
 
 #include "../Engine/ShowEngine.h"
 #include "Dialogs.h"
+#include "Theme.h"
+#include "Icons.h"
 
 /**
     Panneau Snapshots (dans l'onglet Rack).
@@ -30,10 +32,13 @@ public:
         list.setModel (this);
         list.setRowHeight (28);
 
-        captureButton.setButtonText (ui::text ("+ Capturer"));
+        captureButton.setButtonText (ui::text ("Capturer"));
+        ui::icons::set (captureButton, "camera");
         updateButton.setButtonText (ui::text ("Mettre à jour"));
+        ui::icons::set (updateButton, "refresh-cw");
         recallButton.setButtonText (ui::text ("Rappeler"));
-        menuButton.setButtonText (ui::text ("…"));
+        ui::icons::set (recallButton, "rotate-ccw");
+        ui::icons::set (menuButton, "ellipsis");
 
         captureButton.onClick = [this]
         {
@@ -153,7 +158,7 @@ public:
 
         if (current)
         {
-            g.setColour (juce::Colour (0xff4caf50));
+            g.setColour (ui::theme::palette().play);
             g.fillRect (0, 2, 4, h - 4);
         }
 

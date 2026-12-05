@@ -2,6 +2,7 @@
 
 #include "../Engine/ShowEngine.h"
 #include "Strings.h"
+#include "Theme.h"
 
 /**
     Boîte de dialogue de MIDI learn pour un paramètre.
@@ -38,7 +39,7 @@ public:
 
         listenToggle.setButtonText (ui::text ("Écouter le prochain contrôleur"));
         listenToggle.setToggleState (true, juce::dontSendNotification);
-        status.setColour (juce::Label::textColourId, juce::Colour (0xffffb74d));
+        status.setColour (juce::Label::textColourId, ui::theme::palette().warn);
 
         // Ports MIDI
         portBox.addItem (ui::text ("Tous les ports"), 1);

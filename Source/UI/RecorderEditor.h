@@ -4,6 +4,7 @@
 #include "../Engine/ShowEngine.h"
 #include "../Engine/Modules.h"
 #include "Strings.h"
+#include "Theme.h"
 
 /**
     Éditeur de l'enregistreur multipiste : la session en cours sur une timeline simple
@@ -32,7 +33,7 @@ public:
     {
         recordButton.setButtonText (ui::text ("● Enregistrer"));
         recordButton.setClickingTogglesState (true);
-        recordButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc62828));
+        recordButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().arm);
         recordAttachment = std::make_unique<juce::ButtonParameterAttachment> (m.getRecordParameter(), recordButton);
 
         playButton.onClick = [this] { togglePlay(); };
@@ -124,7 +125,7 @@ public:
     //==========================================================================
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (juce::Colour (0xff1c1f24));
+        ui::theme::paintPanel (g, getLocalBounds());
 
         auto lanes = lanesArea();
         auto ruler = rulerArea();
@@ -173,11 +174,11 @@ public:
             if (k >= status.numAudioTracks)
             {
                 // Piste MIDI : un trait par note
-                g.setColour (juce::Colour (0xffffb74d).withAlpha (status.recording ? 0.30f : 0.22f));
+                g.setColour (ui::theme::palette().warn.withAlpha (status.recording ? 0.30f : 0.22f));
                 g.fillRoundedRectangle (clip, 3.0f);
 
                 auto midiIndex = (size_t) (k - status.numAudioTracks);
-                g.setColour (juce::Colour (0xffffb74d));
+                g.setColour (ui::theme::palette().warn);
 
                 if (midiIndex < status.midiNotes.size())
                     for (auto t : status.midiNotes[midiIndex])
@@ -190,7 +191,7 @@ public:
             if (status.recording)
             {
                 // En cours : la longueur grandit (pas de forme d'onde tant que le fichier s'écrit)
-                g.setColour (juce::Colour (0xffc62828).withAlpha (0.45f));
+                g.setColour (ui::theme::palette().arm.withAlpha (0.45f));
                 g.fillRoundedRectangle (clip, 3.0f);
             }
             else
@@ -210,7 +211,7 @@ public:
         if (status.hasSession)
         {
             auto x = secondsToX (status.positionSeconds);
-            g.setColour (juce::Colour (0xffff5252));
+            g.setColour (ui::theme::palette().stop);
             g.fillRect (x - 1.0f, (float) ruler.getY(), 2.0f, (float) (lanes.getBottom() - ruler.getY()));
         }
         else

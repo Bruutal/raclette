@@ -5,6 +5,7 @@
 #include "../Engine/SampleLauncher.h"
 #include "NodeColours.h"
 #include "Strings.h"
+#include "Theme.h"
 
 namespace ui
 {
@@ -16,7 +17,7 @@ namespace ui
         auto corner = area.getWidth() * 0.075f;
 
         // Logement : caoutchouc sombre, légère ombre intérieure
-        g.setColour (juce::Colour (0xff121417).withAlpha (alpha));
+        g.setColour (ui::theme::palette().base.darker (0.3f).withAlpha (alpha));
         g.fillRoundedRectangle (area, corner + 3.0f);
         g.setColour (juce::Colours::black.withAlpha (0.5f * alpha));
         g.drawRoundedRectangle (area.reduced (1.0f), corner + 2.0f, 2.0f);
@@ -180,7 +181,7 @@ public:
     //==========================================================================
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (findColour (juce::ResizableWindow::backgroundColourId));
+        ui::theme::paintPanel (g, getLocalBounds());
     }
 
     void resized() override
@@ -430,7 +431,7 @@ private:
             name.setText (slot.file.getFileName(), juce::dontSendNotification);
             name.setTooltip (slot.file.getFullPathName());
             name.setColour (juce::Label::textColourId, slot.file.existsAsFile() ? juce::Colours::white
-                                                                               : juce::Colour (0xffff5252));
+                                                                               : ui::theme::palette().stop);
             if (! slot.file.existsAsFile())
                 name.setText (slot.file.getFileName() + ui::text ("  (introuvable)"), juce::dontSendNotification);
 

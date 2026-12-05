@@ -1,5 +1,6 @@
 #include "MidiToolModules.h"
 #include "../App/Translation.h"
+#include "../UI/Theme.h"
 
 namespace rc::modules
 {
@@ -72,7 +73,7 @@ namespace rc::modules
                 buttonAttachments.clear();
             }
 
-            void paint (juce::Graphics& g) override   { g.fillAll (juce::Colour (0xff1c1f24)); }
+            void paint (juce::Graphics& g) override   { ui::theme::paintPanel (g, getLocalBounds()); }
 
             void resized() override
             {
@@ -197,7 +198,7 @@ namespace rc::modules
                 g.fillRoundedRectangle (bar, 4.0f);
 
                 auto value = module.level.load();
-                g.setColour (juce::Colour (0xff43a047));
+                g.setColour (ui::theme::palette().play);
                 g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * value), 4.0f);
 
                 g.setColour (juce::Colours::white);
@@ -335,7 +336,7 @@ namespace rc::modules
                     else        path.lineTo (p);
                 }
 
-                g.setColour (juce::Colour (0xffffb74d));
+                g.setColour (ui::theme::palette().warn);
                 g.strokePath (path, juce::PathStrokeType (2.0f));
 
                 if (module.lastIn.load() > 0)

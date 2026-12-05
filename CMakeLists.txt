@@ -117,6 +117,8 @@ set(RACLETTE_SOURCES
     Source/App/AppInfo.h
     Source/App/Translation.h
     Source/App/Translation.cpp
+    Source/App/CrashReport.h
+    Source/App/CrashReport.cpp
     Source/App/AppEngine.h
     Source/App/AppEngine.cpp
     Source/Model/Identifiers.h
@@ -125,6 +127,8 @@ set(RACLETTE_SOURCES
     Source/Model/Show.cpp
     Source/Model/BlueprintLibrary.h
     Source/Model/BlueprintLibrary.cpp
+    Source/Model/LiveLayout.h
+    Source/Model/LiveLayout.cpp
     Source/Engine/TransportLogic.h
     Source/Engine/Playback.h
     Source/Engine/OutputMeter.h
@@ -153,6 +157,10 @@ set(RACLETTE_SOURCES
     Source/Engine/ShowEngine.h
     Source/Engine/ShowEngine.cpp
     Source/UI/Strings.h
+    Source/UI/Theme.h
+    Source/UI/Theme.cpp
+    Source/UI/Icons.h
+    Source/UI/Icons.cpp
     Source/UI/Dialogs.h
     Source/UI/MainWindow.h
     Source/UI/MainComponent.h
@@ -177,6 +185,9 @@ set(RACLETTE_SOURCES
     Source/UI/Commands.h
     Source/UI/ShortcutsView.h
     Source/UI/LiveView.h
+    Source/UI/LiveWidgets.h
+    Source/UI/LiveLayoutEditor.h
+    Source/UI/LiveTextEditor.h
     Source/UI/LfoView.h
     Source/UI/BlueprintsView.h
     Source/UI/PreferencesView.h
@@ -187,8 +198,19 @@ set(RACLETTE_SOURCES
     Source/UI/AudioSettingsView.h
     Source/UI/PluginsView.h)
 
-# Traductions de l'interface (texte français -> autre langue), intégrées à l'exécutable
-juce_add_binary_data(RacletteData SOURCES Resources/Translations/en.txt)
+# Ressources intégrées à l'exécutable : traductions de l'interface (texte français -> autre langue),
+# police Inter (SIL OFL, Resources/Fonts/LICENSE-Inter.txt), icônes Lucide (ISC, Resources/Icons/LICENSE-Lucide.txt :
+# un fichier .svg par icône, appelée par son nom, voir UI/Icons.h)
+file(GLOB RACLETTE_ICONS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/*.svg")
+juce_add_binary_data(RacletteData SOURCES
+    ${RACLETTE_ICONS}
+    Resources/Translations/en.txt
+    Resources/Fonts/Inter-Regular.ttf
+    Resources/Fonts/Inter-Medium.ttf
+    Resources/Fonts/Inter-SemiBold.ttf
+    Resources/Fonts/Inter-Bold.ttf
+    Resources/Fonts/Inter-Italic.ttf
+    Resources/Fonts/Inter-BoldItalic.ttf)
 
 target_sources(Raclette PRIVATE ${RACLETTE_SOURCES})
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${RACLETTE_SOURCES})
@@ -209,7 +231,7 @@ target_link_libraries(Raclette
         juce::juce_audio_processors
         juce::juce_gui_extra
         juce::juce_cryptography     # MD5 : samples identiques (Sample launcher)
-        RacletteData                # traductions (BinaryData)
+        RacletteData                # traductions, polices (BinaryData)
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)

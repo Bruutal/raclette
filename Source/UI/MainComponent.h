@@ -4,6 +4,8 @@
 #include "TransportBar.h"
 #include "StatusBar.h"
 #include "Commands.h"
+#include "../Model/LiveLayout.h"
+#include "LiveWidgets.h"
 
 class LiveWindow;
 
@@ -37,7 +39,8 @@ private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override;   // raccourcis modifiés : mémorisés
     void toggleLiveWindow();
 
-    enum MenuIds { newShow = 1, openShow, saveShow, saveShowAs, undo, redo, collectMedia, panicMenu, liveMode, preferences };
+    enum MenuIds { newShow = 1, openShow, saveShow, saveShowAs, undo, redo, collectMedia, panicMenu, liveMode, preferences, editLayouts,
+                   firstLayout = 1000 };
 
     void doNew();
     void doOpen();
@@ -68,6 +71,11 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Component::SafePointer<juce::DialogWindow> preferencesWindow;
     void showPreferences();
+
+    juce::SharedResourcePointer<rc::LiveLayoutLibrary> liveLayouts;   // gardée en vie : layouts partagés, enregistrement différé
+    juce::SharedResourcePointer<live::Countdown> countdown;            // décompte de la vue Live (raccourcis)
+    juce::Component::SafePointer<juce::DialogWindow> layoutsWindow;
+    void showLayoutEditor();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MainComponent)
 };

@@ -8,6 +8,7 @@
 #include "PluginsView.h"
 #include "ShortcutsView.h"
 #include "LiveView.h"
+#include "LiveLayoutEditor.h"
 #include "LfoView.h"
 #include "BlueprintsView.h"
 #include "PreferencesView.h"
@@ -69,6 +70,9 @@ MainComponent::MainComponent (AppEngine& e)
 
 MainComponent::~MainComponent()
 {
+    if (layoutsWindow != nullptr)
+        delete layoutsWindow.getComponent();   // l'éditeur utilise le moteur du show
+
     liveWindow = nullptr;
     commands.getKeyMappings()->removeChangeListener (this);
     removeKeyListener (commands.getKeyMappings());
@@ -122,7 +126,7 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
 //==============================================================================
 juce::StringArray MainComponent::getMenuBarNames()
 {
-    return { ui::text ("Fichier"), ui::text ("Édition") };
+    return { ui::text ("Fichier"), ui::text ("Édition"), ui::text ("Affichage") };
 }
 
 juce::PopupMenu MainComponent::getMenuForIndex (int menuIndex, const juce::String&)
@@ -148,7 +152,19 @@ juce::PopupMenu MainComponent::getMenuForIndex (int menuIndex, const juce::Strin
         menu.addItem (redo, ui::text ("Rétablir"), um.canRedo());
         menu.addSeparator();
         menu.addItem (panicMenu, ui::text ("Panique"));
+    }
+    else if (menuIndex == 2)
+    {
         menu.addItem (liveMode, ui::text ("Mode Live (plein écran)"));
+        menu.addItem (editLayouts, ui::text ("Layouts Live…"));
+        menu.addSeparator();
+        menu.addSectionHeader (ui::text ("Layout utilisé en live"));
+
+        auto& entries = liveLayouts->getLayouts();
+        auto active = liveLayouts->getActiveFile();
+
+        for (size_t i = 0; i < entries.size(); ++i)
+            menu.addItem (firstLayout + (int) i, entries[i].name, true, entries[i].file == active);
     }
 
     return menu;
@@ -167,12 +183,47 @@ void MainComponent::menuItemSelected (int menuItemID, int)
         case panicMenu:  showEngine.panic(); break;
         case liveMode:   toggleLiveWindow(); break;
         case preferences: showPreferences(); break;
+        case editLayouts: showLayoutEditor(); break;
         case collectMedia:
             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon,
                                                     ui::text ("Rassembler les médias"), showEngine.collectMedia());
             break;
-        default: break;
+        default:
+            if (menuItemID >= firstLayout)
+            {
+                auto& entries = liveLayouts->getLayouts();
+                auto index = (size_t) (menuItemID - firstLayout);
+
+                if (index < entries.size())
+                    liveLayouts->setActive (entries[index].file);
+            }
+            break;
     }
+}
+
+//==============================================================================
+void MainComponent::showLayoutEditor()
+{
+    if (layoutsWindow != nullptr)
+    {
+        layoutsWindow->toFront (true);
+        return;
+    }
+
+    juce::DialogWindow::LaunchOptions options;
+    options.content.setOwned (new live::LayoutEditor (showEngine));
+    options.dialogTitle = ui::text ("Layouts Live");
+    options.dialogBackgroundColour = findColour (juce::ResizableWindow::backgroundColourId);
+    options.escapeKeyTriggersCloseButton = false;   // Échap : désélectionner
+    options.useNativeTitleBar = true;
+    options.resizable = true;
+    options.useBottomRightCornerResizer = false;
+    options.componentToCentreAround = this;
+
+    layoutsWindow = options.launchAsync();
+
+    if (layoutsWindow != nullptr)
+        layoutsWindow->setResizeLimits (900, 560, 10000, 10000);
 }
 
 //==============================================================================
@@ -276,7 +327,8 @@ void MainComponent::getAllCommands (juce::Array<juce::CommandID>& ids)
 {
     using namespace ui::commands;
     ids.addArray ({ playStop, stop, goToSongStart, previousSong, nextSong, previousPart, nextPart,
-                    toggleClick, toggleRecord, panic, toggleLive });
+                    toggleClick, toggleRecord, panic, toggleLive, nextLiveLayout,
+                    countdownStartPause, countdownReset });
 }
 
 void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommandInfo& info)
@@ -330,6 +382,16 @@ void MainComponent::getCommandInfo (juce::CommandID id, juce::ApplicationCommand
             info.setInfo (ui::text ("Mode Live (plein écran)"), {}, ui::text ("Affichage"), 0);
             info.addDefaultKeypress (juce::KeyPress::F11Key, {});
             break;
+        case nextLiveLayout:
+            info.setInfo (ui::text ("Layout Live suivant"), {}, ui::text ("Affichage"), 0);
+            info.addDefaultKeypress (juce::KeyPress::F11Key, juce::ModifierKeys::shiftModifier);
+            break;
+        case countdownStartPause:
+            info.setInfo (ui::text ("Décompte : démarrer / pause"), {}, ui::text ("Décompte"), 0);
+            break;
+        case countdownReset:
+            info.setInfo (ui::text ("Décompte : réinitialiser"), {}, ui::text ("Décompte"), 0);
+            break;
         default:
             break;
     }
@@ -356,6 +418,9 @@ bool MainComponent::perform (const InvocationInfo& invocation)
         case toggleRecord:   showEngine.setRecordEnabled (! showEngine.isRecordEnabled()); break;
         case panic:          showEngine.panic(); break;
         case toggleLive:     toggleLiveWindow(); break;
+        case nextLiveLayout: liveLayouts->selectNext(); break;
+        case countdownStartPause: countdown->toggle(); break;
+        case countdownReset:      countdown->reset(); break;
         default:             return false;
     }
 

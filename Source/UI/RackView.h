@@ -55,10 +55,10 @@ private:
     friend class Canvas;
 
     void openEditor (const juce::String& nodeId);
-    void closeEditor (const juce::String& nodeId);
+    void closeEditor (juce::String nodeId);       // par valeur : l'appelant est souvent la fenêtre détruite ici
     void closeAllEditors();
     void openParameters (const juce::String& nodeId);
-    void closeParameters (const juce::String& nodeId);
+    void closeParameters (juce::String nodeId);   // idem
     void showAddPluginMenu (juce::Point<float> canvasPosition, bool atMouse);
     void insertBlueprint (const juce::File&, juce::Point<float> canvasPosition);
 

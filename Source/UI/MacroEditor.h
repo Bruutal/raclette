@@ -5,6 +5,7 @@
 #include "../Engine/Modules.h"
 #include "../Engine/Macros.h"
 #include "Strings.h"
+#include "Theme.h"
 
 /**
     Éditeur d'un module Macro : déclencheurs (touche, MIDI) et liste d'actions.
@@ -98,7 +99,7 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (findColour (juce::ResizableWindow::backgroundColourId));
+        ui::theme::paintPanel (g, getLocalBounds());
     }
 
     void resized() override
@@ -146,7 +147,7 @@ private:
     {
         void paint (juce::Graphics& g) override
         {
-            g.fillAll (juce::Colour (0xff1e88e5).withAlpha (0.35f));
+            g.fillAll (ui::theme::palette().accent.withAlpha (0.3f));
             g.setColour (juce::Colours::white);
             g.drawText (ui::text ("Appuyez sur une touche…  (Échap : annuler)"), getLocalBounds(), juce::Justification::centred);
         }

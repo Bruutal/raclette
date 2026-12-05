@@ -24,7 +24,10 @@ namespace ui::commands
         toggleClick,
         toggleRecord,
         panic,
-        toggleLive
+        toggleLive,
+        nextLiveLayout,
+        countdownStartPause,
+        countdownReset
     };
 
     /** Le gestionnaire de l'application (créé par MainComponent), ou nullptr. */

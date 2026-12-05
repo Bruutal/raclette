@@ -3,6 +3,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../Engine/ShowEngine.h"
 #include "Strings.h"
+#include "Theme.h"
+#include "Icons.h"
 #include "ClickSettingsView.h"
 #include "Commands.h"
 
@@ -21,15 +23,24 @@ public:
         addAndMakeVisible (panicButton);
         addAndMakeVisible (liveButton);
 
+        ui::icons::set (prevSongButton, "skip-back");
+        ui::icons::set (prevPartButton, "step-back");
+        ui::icons::set (nextPartButton, "step-forward", true);
+        ui::icons::set (nextSongButton, "skip-forward", true);
+        ui::icons::set (clickSettingsButton, "sliders-horizontal");
+        ui::icons::set (recordButton, "circle-dot");
+        ui::icons::set (panicButton, "siren");
+        ui::icons::set (liveButton, "monitor-play");
+
         liveButton.setTooltip (ui::text ("Mode Live : affichage plein écran pour la scène"));
         liveButton.onClick = [] { ui::commands::invoke (ui::commands::toggleLive); };
 
-        panicButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff8e2424));
+        panicButton.setColour (juce::TextButton::buttonColourId, ui::theme::palette().stop.darker (0.6f));
         panicButton.setTooltip (ui::text ("Arrête et coupe tout : notes bloquées, queues de reverb / delay"));
         panicButton.onClick = [this] { engine.panic(); };
 
         recordButton.setClickingTogglesState (true);
-        recordButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc62828));
+        recordButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().arm);
         recordButton.setTooltip (ui::text ("Mode enregistrement : pendant la lecture, les pistes armées (R) enregistrent"));
         recordButton.onClick = [this] { engine.setRecordEnabled (recordButton.getToggleState()); };
         addAndMakeVisible (clickSettingsButton);
@@ -71,18 +82,18 @@ public:
     {
         auto r = getLocalBounds().reduced (8, 6);
 
-        prevSongButton.setBounds (r.removeFromLeft (100));  r.removeFromLeft (4);
-        prevPartButton.setBounds (r.removeFromLeft (90));   r.removeFromLeft (4);
-        playButton.setBounds     (r.removeFromLeft (90));   r.removeFromLeft (4);
-        nextPartButton.setBounds (r.removeFromLeft (90));   r.removeFromLeft (4);
-        nextSongButton.setBounds (r.removeFromLeft (100));  r.removeFromLeft (12);
+        prevSongButton.setBounds (r.removeFromLeft (96));   r.removeFromLeft (4);
+        prevPartButton.setBounds (r.removeFromLeft (84));   r.removeFromLeft (4);
+        playButton.setBounds     (r.removeFromLeft (94));    r.removeFromLeft (4);
+        nextPartButton.setBounds (r.removeFromLeft (84));   r.removeFromLeft (4);
+        nextSongButton.setBounds (r.removeFromLeft (96));   r.removeFromLeft (12);
         clickButton.setBounds    (r.removeFromLeft (64));   r.removeFromLeft (2);
         clickSettingsButton.setBounds (r.removeFromLeft (30)); r.removeFromLeft (12);
         recordButton.setBounds   (r.removeFromLeft (70));   r.removeFromLeft (4);
-        panicButton.setBounds    (r.removeFromLeft (80));   r.removeFromLeft (4);
-        liveButton.setBounds     (r.removeFromLeft (56));   r.removeFromLeft (12);
+        panicButton.setBounds    (r.removeFromLeft (96));   r.removeFromLeft (4);
+        liveButton.setBounds     (r.removeFromLeft (70));   r.removeFromLeft (12);
 
-        positionLabel.setBounds (r.removeFromRight (300));
+        positionLabel.setBounds (r.removeFromRight (250));
         songLabel.setBounds (r);
     }
 
@@ -92,6 +103,7 @@ private:
         auto info = engine.getPlayheadInfo();
 
         playButton.setButtonText (info.isPlaying ? "Stop" : ui::text ("Lecture"));
+        ui::icons::set (playButton, info.isPlaying ? "square" : "play");
         playButton.setToggleState (info.isPlaying, juce::dontSendNotification);
         clickButton.setToggleState (engine.isClickEnabled(), juce::dontSendNotification);
         recordButton.setToggleState (engine.isRecordEnabled(), juce::dontSendNotification);
@@ -100,7 +112,8 @@ private:
         auto recording = engine.isRecording();
         blinkTicks = recording ? blinkTicks + 1 : 0;
         auto lit = (blinkTicks / 10) % 2 == 0;   // une demi-seconde allumé, une demi-seconde éteint
-        recordButton.setButtonText (recording ? (lit ? ui::text ("● REC") : ui::text ("○ REC")) : ui::text ("● Rec"));
+        recordButton.setButtonText (recording ? ui::text ("REC") : ui::text ("Rec"));
+        ui::icons::set (recordButton, recording && ! lit ? "circle" : "circle-dot");
 
         juce::String song;
 
@@ -118,7 +131,7 @@ private:
             song << "   " << info.loopStatus;
 
         // Sortie de boucle en attente : en orange
-        songLabel.setColour (juce::Label::textColourId, info.loopPending != 0 ? juce::Colour (0xffffb74d)
+        songLabel.setColour (juce::Label::textColourId, info.loopPending != 0 ? ui::theme::palette().warn
                                                                                : findColour (juce::Label::textColourId));
 
         juce::String position = info.betweenSongs
@@ -133,14 +146,14 @@ private:
 
     ShowEngine& engine;
 
-    juce::TextButton prevSongButton { ui::text ("◀ Chanson") },
-                     prevPartButton { ui::text ("◀ Partie") },
+    juce::TextButton prevSongButton { ui::text ("Chanson") },
+                     prevPartButton { ui::text ("Partie") },
                      playButton     { ui::text ("Lecture") },
-                     nextPartButton { ui::text ("Partie ▶") },
-                     nextSongButton { ui::text ("Chanson ▶") };
+                     nextPartButton { ui::text ("Partie") },
+                     nextSongButton { ui::text ("Chanson") };
     juce::ToggleButton clickButton  { ui::text ("Clic") };
-    juce::TextButton clickSettingsButton { ui::text ("…") };
-    juce::TextButton recordButton { ui::text ("● Rec") };
+    juce::TextButton clickSettingsButton;
+    juce::TextButton recordButton { ui::text ("Rec") };
     juce::TextButton panicButton { ui::text ("Panique") };
     juce::TextButton liveButton { "Live" };
     int blinkTicks = 0;

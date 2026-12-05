@@ -5,6 +5,7 @@
 #include "../Engine/Modules.h"
 #include "MidiLearnView.h"
 #include "Strings.h"
+#include "Theme.h"
 
 /**
     Onglet Console : une tranche par entrée et par sortie activée de l'interface audio.
@@ -100,14 +101,14 @@ private:
             fader.setDoubleClickReturnValue (true, 0.0);
 
             muteButton.setClickingTogglesState (true);
-            muteButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffef6c00));
+            muteButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().mute);
             muteAttachment = std::make_unique<juce::ButtonParameterAttachment> (
                 *(isInput ? console.getInputMute (physical) : console.getOutputMute (physical)), muteButton);
 
             if (isInput)
             {
                 soloButton.setClickingTogglesState (true);
-                soloButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xfffbc02d));
+                soloButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().solo);
                 soloAttachment = std::make_unique<juce::ButtonParameterAttachment> (*console.getInputSolo (physical), soloButton);
                 addAndMakeVisible (soloButton);
             }
@@ -154,7 +155,7 @@ private:
             auto fraction = juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 66.0f);
             auto lit = bar.withTop (bar.getBottom() - bar.getHeight() * fraction);
 
-            auto colour = db > -0.5f ? juce::Colour (0xffe53935) : db > -12.0f ? juce::Colour (0xfffdd835) : juce::Colour (0xff43a047);
+            auto colour = db > -0.5f ? ui::theme::palette().stop : db > -12.0f ? ui::theme::palette().warn : ui::theme::palette().play;
             g.setColour (colour);
             g.fillRect (lit);
 

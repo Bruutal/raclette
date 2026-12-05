@@ -1,5 +1,6 @@
 #include "RackView.h"
 #include "../App/AppInfo.h"
+#include "../App/CrashReport.h"
 #include "Commands.h"
 #include "ParametersView.h"
 #include "SnapshotsPanel.h"
@@ -10,6 +11,8 @@
 #include "NodeColours.h"
 #include "../Engine/SampleLauncher.h"
 #include "Strings.h"
+#include "Theme.h"
+#include "Icons.h"
 #include "Dialogs.h"
 #include <optional>
 
@@ -37,10 +40,11 @@ class RackView::PluginWindow : public juce::DocumentWindow
 {
 public:
     PluginWindow (RackView& o, const juce::String& id, const juce::String& title, juce::AudioProcessor& p)
-        : DocumentWindow (title, juce::Colours::darkgrey, DocumentWindow::closeButton),
+        : DocumentWindow (title, ui::theme::palette().window, DocumentWindow::closeButton),
           owner (o), nodeId (id), processor (p)
     {
         setUsingNativeTitleBar (true);
+        setLookAndFeel (&pluginLook.get());   // style « plugin » (potards, faders) pour nos modules
 
         // Protocole JUCE : createEditorIfNeeded à l'ouverture, editorBeingDeleted à la fermeture
         // (voir le destructeur).
@@ -67,10 +71,12 @@ public:
             processor.editorBeingDeleted (editor);
 
         clearContentComponent();
+        setLookAndFeel (nullptr);
     }
 
     void closeButtonPressed() override   { owner.closeEditor (nodeId); }
 
+    juce::SharedResourcePointer<ui::theme::PluginLookAndFeel> pluginLook;   // avant le contenu, détruit après
     RackView& owner;
     const juce::String nodeId;
     juce::AudioProcessor& processor;
@@ -213,9 +219,12 @@ public:
         inputsLabel.setText (ui::text ("Entrées"), juce::dontSendNotification);
         outputsLabel.setText (ui::text ("Sorties"), juce::dontSendNotification);
 
-        // Seul le mixer a un nombre d'entrées réglable ; level n'a ni l'un ni l'autre.
-        inputs.setEnabled (type == rc::modules::mixer || type == rc::modules::recorder);
-        outputs.setEnabled (type == rc::modules::mixer || type == rc::modules::router || type == rc::modules::euclidean);
+        // Seuls les réglages qui ont un sens pour ce module sont affichés : nombre d'entrées (mixer,
+        // enregistreur), de sorties (mixer, router, cercles de l'euclidien), stéréo (modules audio ;
+        // l'euclidien ne fait que produire du MIDI).
+        inputs.setVisible (type == rc::modules::mixer || type == rc::modules::recorder);
+        outputs.setVisible (type == rc::modules::mixer || type == rc::modules::router || type == rc::modules::euclidean);
+        stereo.setVisible (type != rc::modules::euclidean);
 
         if (type == rc::modules::euclidean)
             outputsLabel.setText (ui::text ("Cercles"), juce::dontSendNotification);
@@ -244,13 +253,25 @@ public:
         note.setFont (juce::Font (juce::FontOptions (12.0f)));
         note.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.6f));
 
+        title.setVisible (true);
+        note.setVisible (true);
+        apply.setVisible (true);
+        midiInputs.setVisible (isRecorder);
+        inputsLabel.setVisible (inputs.isVisible());
+        outputsLabel.setVisible (outputs.isVisible());
+        midiInputsLabel.setVisible (midiInputs.isVisible());
+
+        auto height = 180;
         for (auto* c : std::initializer_list<juce::Component*> { &title, &inputsLabel, &inputs, &outputsLabel, &outputs,
                                                                   &midiInputsLabel, &midiInputs, &stereo, &note, &apply })
-            addAndMakeVisible (c);
+        {
+            if (c->isVisible() && (c == &inputs || c == &outputs || c == &midiInputs))   height += 32;
+            if (c->isVisible() && c == &stereo)                                           height += 30;
 
-        midiInputsLabel.setVisible (isRecorder);
-        midiInputs.setVisible (isRecorder);
-        setSize (360, isRecorder ? 300 : 250);
+            addChildComponent (c);
+        }
+
+        setSize (360, height);
     }
 
     void resized() override
@@ -267,14 +288,15 @@ public:
             control.setBounds (line.removeFromLeft (130));
         };
 
-        row (inputsLabel, inputs);
-        row (outputsLabel, outputs);
+        if (inputs.isVisible())       row (inputsLabel, inputs);
+        if (outputs.isVisible())      row (outputsLabel, outputs);
+        if (midiInputs.isVisible())   row (midiInputsLabel, midiInputs);
 
-        if (midiInputs.isVisible())
-            row (midiInputsLabel, midiInputs);
-
-        stereo.setBounds (r.removeFromTop (24));
-        r.removeFromTop (6);
+        if (stereo.isVisible())
+        {
+            stereo.setBounds (r.removeFromTop (24));
+            r.removeFromTop (6);
+        }
 
         apply.setBounds (r.removeFromBottom (28).removeFromRight (110));
         note.setBounds (r);
@@ -1265,25 +1287,25 @@ private:
         auto stopped = v.pins.forcedStop;
         auto alpha = stopped ? 0.3f : (bypassed || v.pins.inactive) ? 0.45f : 1.0f;
 
-        // Ombre, corps, en-tête
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillRoundedRectangle (r.translated (3.0f, 4.0f), 6.0f);
+        // Ombre douce, corps neutre (à peine teinté), en-tête de la couleur de la node
+        auto& palette = ui::theme::palette();
+        juce::DropShadow (juce::Colours::black.withAlpha (0.45f * alpha), 14, { 0, 4 }).drawForRectangle (g, r.toNearestInt());
 
-        g.setColour (v.colour.darker (0.75f).withAlpha (alpha));
+        g.setColour (palette.raised.darker (0.15f).interpolatedWith (v.colour, 0.08f).withAlpha (alpha));
         g.fillRoundedRectangle (r, 6.0f);
 
         juce::Path header;
         header.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), headerHeight, 6.0f, 6.0f, true, true, false, false);
-        g.setColour (v.colour.withAlpha (alpha));
+        g.setColour (v.colour.withMultipliedSaturation (0.85f).withAlpha (alpha));
         g.fillPath (header);
 
         if (selected)
         {
-            g.setColour (juce::Colours::white.withAlpha (0.18f));
+            g.setColour (palette.accent.withAlpha (0.25f));
             g.drawRoundedRectangle (r.expanded (3.0f), 8.0f, 4.0f);
         }
 
-        g.setColour (selected ? juce::Colours::white : v.colour.brighter (0.3f).withAlpha (alpha));
+        g.setColour (selected ? palette.accent : juce::Colours::white.withAlpha (0.08f * alpha));
         g.drawRoundedRectangle (r, 6.0f, selected ? 2.0f : 1.0f);
 
         // Arrêt forcé : cadre pointillé rouge, bien visible (la node ne revient qu'à la main)
@@ -1293,7 +1315,7 @@ private:
             outline.addRoundedRectangle (r.expanded (2.0f), 7.0f);
             const float dashes[] = { 6.0f, 4.0f };
             juce::PathStrokeType (2.0f).createDashedStroke (dashed, outline, dashes, 2);
-            g.setColour (juce::Colour (0xffff5252));
+            g.setColour (ui::theme::palette().stop);
             g.fillPath (dashed);
         }
 
@@ -1306,8 +1328,8 @@ private:
         if (bypassed)         title << "   [bypass]";
         if (v.pins.missing)   title << ui::text ("   (introuvable)");
 
-        g.setColour (juce::Colours::white);
-        g.setFont (juce::Font (juce::FontOptions (13.5f).withStyle ("Bold")));
+        g.setColour (ui::theme::textOn (v.colour).withAlpha (juce::jmax (0.6f, alpha)));
+        g.setFont (juce::Font (juce::FontOptions (13.5f).withStyle ("SemiBold")));
         g.drawText (title, r.withHeight (headerHeight).reduced (10.0f, 0.0f), juce::Justification::centredLeft, true);
 
         if (v.pins.missing && v.pins.error.isNotEmpty())
@@ -1334,7 +1356,7 @@ private:
 
             auto label = pin.label;
 
-            g.setColour (juce::Colours::white.withAlpha (0.75f * alpha));
+            g.setColour (ui::theme::palette().text.withAlpha (0.8f * alpha));
             // Broches d'un seul côté (entrées / sorties de l'interface) : toute la largeur pour les noms
             auto oneSided = pin.isInput ? (v.pins.numOutputs == 0 && ! v.pins.midiOut)
                                         : (v.pins.numInputs == 0 && ! v.pins.midiIn);
@@ -1681,7 +1703,8 @@ RackView::RackView (ShowEngine& e) : engine (e)
     songLabel.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.85f));
     songLabel.setJustificationType (juce::Justification::centredRight);
 
-    addPluginButton.setButtonText ("+ Plugin");
+    addPluginButton.setButtonText ("Plugin");
+    ui::icons::set (addPluginButton, "plus");
     addPluginButton.setWantsKeyboardFocus (false);
     addPluginButton.onClick = [this]
     {
@@ -1690,6 +1713,7 @@ RackView::RackView (ShowEngine& e) : engine (e)
     };
 
     frameButton.setButtonText (ui::text ("Cadrer"));
+    ui::icons::set (frameButton, "scan");
     frameButton.setTooltip (ui::text ("Recadre la vue sur toutes les nodes affichées"));
     frameButton.setWantsKeyboardFocus (false);
     frameButton.onClick = [this] { canvas->frameAll(); };
@@ -1977,14 +2001,20 @@ void RackView::openEditor (const juce::String& nodeId)
         processor = engine.getProcessor (nodeId);
 
     if (processor != nullptr && node.isValid())
+    {
+        app::crash::note ("Editor opened: " + node.getName() + " [" + processor->getName() + "]");   // pour un éventuel rapport de plantage
         windows.add (new PluginWindow (*this, nodeId, node.getName(), *processor));
+    }
 }
 
-void RackView::closeEditor (const juce::String& nodeId)
+void RackView::closeEditor (juce::String nodeId)   // copie : nodeId vient souvent de la fenêtre supprimée ci-dessous
 {
     for (int i = windows.size(); --i >= 0;)
         if (windows[i]->nodeId == nodeId)
+        {
+            app::crash::note ("Editor closed: " + windows[i]->getName());
             windows.remove (i);
+        }
 }
 
 void RackView::closeAllEditors()
@@ -2007,7 +2037,7 @@ void RackView::openParameters (const juce::String& nodeId)
     parameterWindows.add (new ParametersWindow (engine, nodeId, [this, nodeId] { closeParameters (nodeId); }));
 }
 
-void RackView::closeParameters (const juce::String& nodeId)
+void RackView::closeParameters (juce::String nodeId)   // copie, idem
 {
     for (int i = parameterWindows.size(); --i >= 0;)
         if (parameterWindows[i]->nodeId == nodeId)

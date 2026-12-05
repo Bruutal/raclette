@@ -35,6 +35,7 @@ public:
 
         std::atomic<float> inputGain[maxChannels], outputGain[maxChannels];   // écrits par la node Console
         std::atomic<float> inputPeak[maxChannels], outputPeak[maxChannels];   // lus (et remis à 0) par l'interface
+        std::atomic<float> liveInputPeak[maxChannels], liveOutputPeak[maxChannels];   // idem, pour les vumètres de la vue Live
         std::atomic<int>   inputMap[maxMapped], outputMap[maxMapped];         // canal du tampon -> canal physique, -1 : aucun
 
         float appliedIn[maxChannels], appliedOut[maxChannels];                // thread audio : rampes sans clic

@@ -14,6 +14,8 @@ ShowGraph::ShowGraph()
         console.outputGain[i] = 1.0f;
         console.inputPeak[i] = 0.0f;
         console.outputPeak[i] = 0.0f;
+        console.liveInputPeak[i] = 0.0f;
+        console.liveOutputPeak[i] = 0.0f;
         console.appliedIn[i] = 1.0f;
         console.appliedOut[i] = 1.0f;
     }
@@ -90,7 +92,8 @@ namespace
 {
     /** Gain (en rampe depuis la valeur du bloc précédent) et crête d'un canal du tampon. */
     void applyConsole (juce::AudioBuffer<float>& buffer, int channel, int numSamples,
-                       std::atomic<float>& target, float& applied, std::atomic<float>& peak)
+                       std::atomic<float>& target, float& applied,
+                       std::atomic<float>& peak, std::atomic<float>& livePeak)
     {
         auto gain = target.load();
         buffer.applyGainRamp (channel, 0, numSamples, applied, gain);
@@ -99,6 +102,9 @@ namespace
         auto level = buffer.getMagnitude (channel, 0, numSamples);
         if (level > peak.load())
             peak = level;
+
+        if (level > livePeak.load())
+            livePeak = level;
     }
 }
 
@@ -109,7 +115,7 @@ void ShowGraph::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
     // Console : entrées de l'interface, avant le graphe
     for (int ch = 0; ch < juce::jmin (getTotalNumInputChannels(), buffer.getNumChannels(), (int) Console::maxMapped); ++ch)
         if (auto p = console.inputMap[ch].load(); juce::isPositiveAndBelow (p, (int) Console::maxChannels))
-            applyConsole (buffer, ch, numSamples, console.inputGain[p], console.appliedIn[p], console.inputPeak[p]);
+            applyConsole (buffer, ch, numSamples, console.inputGain[p], console.appliedIn[p], console.inputPeak[p], console.liveInputPeak[p]);
 
     inputMeter.measureAudio (buffer, getTotalNumInputChannels());
 
@@ -154,7 +160,7 @@ void ShowGraph::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer
     // Console : sorties de l'interface, après le graphe
     for (int ch = 0; ch < juce::jmin (getTotalNumOutputChannels(), buffer.getNumChannels(), (int) Console::maxMapped); ++ch)
         if (auto p = console.outputMap[ch].load(); juce::isPositiveAndBelow (p, (int) Console::maxChannels))
-            applyConsole (buffer, ch, numSamples, console.outputGain[p], console.appliedOut[p], console.outputPeak[p]);
+            applyConsole (buffer, ch, numSamples, console.outputGain[p], console.appliedOut[p], console.outputPeak[p], console.liveOutputPeak[p]);
 }
 
 void ShowGraph::processGraph (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)

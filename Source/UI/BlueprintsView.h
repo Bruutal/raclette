@@ -5,6 +5,7 @@
 #include "../Model/BlueprintLibrary.h"
 #include "../Model/Identifiers.h"
 #include "Strings.h"
+#include "Icons.h"
 #include "Dialogs.h"
 
 /**
@@ -34,12 +35,15 @@ public:
         list.setOutlineThickness (1);
 
         renameButton.setButtonText (ui::text ("Renommer…"));
+        ui::icons::set (renameButton, "pencil");
         renameButton.onClick = [this] { renameSelected(); };
 
         deleteButton.setButtonText (ui::text ("Supprimer"));
+        ui::icons::set (deleteButton, "trash");
         deleteButton.onClick = [this] { deleteSelected(); };
 
         folderButton.setButtonText (ui::text ("Ouvrir le dossier"));
+        ui::icons::set (folderButton, "folder-open");
         folderButton.setTooltip (library->getFolder().getFullPathName());
         folderButton.onClick = []
         {
@@ -49,6 +53,7 @@ public:
         };
 
         refreshButton.setButtonText (ui::text ("Actualiser"));
+        ui::icons::set (refreshButton, "refresh-cw");
         refreshButton.setTooltip (ui::text ("Relit le dossier (blueprints copiés à la main)"));
         refreshButton.onClick = [this] { library->refresh(); };
 

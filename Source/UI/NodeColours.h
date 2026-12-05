@@ -11,7 +11,7 @@
 */
 namespace ui::nodeColours
 {
-    inline const juce::Colour io          (0xff607d8b);
+    inline const juce::Colour io          (0xff6e6e6e);
     inline const juce::Colour click       (0xff8d6e63);
     inline const juce::Colour track       (0xff3d7ab8);
     inline const juce::Colour plugin      (0xff7e57c2);

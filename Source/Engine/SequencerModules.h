@@ -102,6 +102,54 @@ namespace rc::modules
     };
 
     //==========================================================================
+    /** Écoute d'un séquenceur sans le transport (bouton « Écouter » de son éditeur).
+        Quand la lecture est arrêtée, fournit un contexte de bloc privé qui avance depuis le début
+        de la chanson en cours (son tempo) ; s'efface dès que le transport démarre. Thread audio. */
+    class SequencerPreview
+    {
+    public:
+        std::atomic<bool> requested { false };
+
+        const playback::BlockContext& contextFor (const playback::BlockContext& transport, int numSamples) noexcept
+        {
+            if (transport.numSegments > 0 || transport.panic)
+            {
+                requested = false;   // la lecture (ou la panique) prend le relais
+                position = 0.0;
+                return transport;
+            }
+
+            if (! requested.load() || numSamples <= 0 || transport.sampleRate <= 0.0
+                 || transport.songIndexOfEntry (transport.currentEntry) < 0)
+            {
+                position = 0.0;
+                return transport;
+            }
+
+            if (transport.currentEntry != entry)
+            {
+                entry = transport.currentEntry;
+                position = 0.0;
+            }
+
+            own.show = transport.show;
+            own.sampleRate = transport.sampleRate;
+            own.numSegments = 1;
+            own.currentEntry = transport.currentEntry;
+            own.recallSnapshot = -1;
+            own.panic = false;
+            own.segments[0] = { transport.currentEntry, position, 0, numSamples };
+            position += numSamples / transport.sampleRate;
+            return own;
+        }
+
+    private:
+        playback::BlockContext own;
+        double position = 0.0;
+        int entry = -1;
+    };
+
+    //==========================================================================
     /** Séquenceur à grille, façon boîte à rythmes : une ligne par note, une colonne par pas. */
     class StepSequencerModule : public ModuleNode
     {
@@ -129,6 +177,7 @@ namespace rc::modules
         std::atomic<int> currentStep { -1 };          // pas en cours (affichage), -1 : arrêt
 
         juce::AudioParameterBool* enabled = nullptr;
+        SequencerPreview preview;
 
     private:
         StepClock clock;
@@ -183,6 +232,7 @@ namespace rc::modules
         }
 
         juce::AudioParameterBool* enabled = nullptr;
+        SequencerPreview preview;
 
     private:
         const int numCircles;

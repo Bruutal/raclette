@@ -51,13 +51,19 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
 - Ne pas appeler `getOrCreateChildWithName` sur un ValueTree `const` : copier le handle d'abord.
 
 ## Carte des fichiers
-- `Source/App` : AppEngine (réglages, moteurs), AppInfo (nom, dossiers), Translation (langue de l'interface).
+- `Source/App` : AppEngine (réglages, moteurs), AppInfo (nom, dossiers), Translation (langue de l'interface), CrashReport (rapports de plantage : `app::crash::note` pour les événements).
 - `Resources/Translations/en.txt` : table français -> anglais, intégrée (BinaryData `RacletteData`).
-- `Source/Model` : Show (show, chansons, pistes, rack, snapshots, LFO, automation), BlueprintLibrary.
+- `Source/Model` : Show (show, chansons, pistes, rack, snapshots, LFO, automation), BlueprintLibrary,
+  LiveLayout (layouts de la vue Live : widgets en % de l'écran, fichiers .rclayout, bibliothèque partagée).
 - `Source/Engine` : ShowEngine, ShowGraph, AudioEngine, Nodes, PluginNode, Modules,
   SequencerModules, MidiToolModules, SampleLauncher, MidiPorts (nodes Entrées / Sorties MIDI : une
   broche par appareil), Recording, PluginScanner (hors processus), Macros, Metering.
-- `Source/UI` : MainComponent (onglets, menus, commandes), TimelineView, MidiEditor, RackView,
-  ConsoleView, LfoView, BlueprintsView, PreferencesView, LiveView, éditeurs de modules
+- `Source/UI` : Theme (palette `ui::theme::palette()`, police Inter, LookAndFeel par défaut ; `PluginLookAndFeel` pour les
+  fenêtres des modules, posé par RackView::PluginWindow, fond `ui::theme::paintPanel` ; couleurs
+  des vues à prendre dans la palette, pas en dur), Icons (icônes Lucide de Resources/Icons :
+  `ui::icons::set (bouton, "nom")`, dessinées par le thème ; ajouter le .svg puis reconfigurer CMake), MainComponent (onglets, menus, commandes), TimelineView, MidiEditor, RackView,
+  ConsoleView, LfoView, BlueprintsView, PreferencesView, LiveView
+  (rendu du layout actif), LiveWidgets (widgets, surface), LiveLayoutEditor (éditeur de layouts),
+  LiveTextEditor (texte à balises et variables), éditeurs de modules
   (dont SampleLauncherEditor), NodeColours (couleurs des nodes, sélecteur).
 - `Tests` : tests C++ purs (MusicalTime), sans JUCE.

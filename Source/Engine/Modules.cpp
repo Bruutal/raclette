@@ -4,6 +4,7 @@
 #include "SampleLauncher.h"
 #include "Metering.h"
 #include "../App/Translation.h"
+#include "../UI/Theme.h"
 
 namespace rc::modules
 {
@@ -298,7 +299,7 @@ namespace rc::modules
 
                 auto* mute = inputMutes.add (new juce::TextButton ("M"));
                 mute->setClickingTogglesState (true);
-                mute->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffef6c00));
+                mute->setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().mute);
                 content.addAndMakeVisible (mute);
                 attachments.add (new juce::ButtonParameterAttachment (mixer.getInputMute (i), *mute));
 
@@ -325,7 +326,7 @@ namespace rc::modules
 
                 auto* mute = masterMutes.add (new juce::TextButton ("M"));
                 mute->setClickingTogglesState (true);
-                mute->setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffef6c00));
+                mute->setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().mute);
                 content.addAndMakeVisible (mute);
                 attachments.add (new juce::ButtonParameterAttachment (mixer.getOutputMute (o), *mute));
             }
@@ -353,7 +354,7 @@ namespace rc::modules
 
         void paint (juce::Graphics& g) override
         {
-            g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
+            ui::theme::paintPanel (g, getLocalBounds());
         }
 
         void resized() override

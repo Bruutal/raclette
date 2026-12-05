@@ -4,6 +4,8 @@
 #include "../Engine/ShowEngine.h"
 #include "Dialogs.h"
 #include "Strings.h"
+#include "Theme.h"
+#include "Icons.h"
 
 /**
     Onglet LFO : créer des oscillateurs et les affecter à des paramètres du rack.
@@ -32,7 +34,8 @@ public:
         list.setModel (this);
         list.setRowHeight (28);
 
-        addButton.setButtonText ("+ LFO");
+        addButton.setButtonText ("LFO");
+        ui::icons::set (addButton, "plus");
         addButton.onClick = [this]
         {
             auto& show = engine.getShow();
@@ -43,6 +46,7 @@ public:
         };
 
         removeButton.setButtonText (ui::text ("Supprimer"));
+        ui::icons::set (removeButton, "trash");
         removeButton.onClick = [this]
         {
             if (auto lfo = selected(); lfo.isValid())
@@ -54,6 +58,7 @@ public:
         };
 
         renameButton.setButtonText (ui::text ("Renommer…"));
+        ui::icons::set (renameButton, "pencil");
         renameButton.onClick = [this]
         {
             if (auto lfo = selected(); lfo.isValid())
@@ -112,7 +117,8 @@ public:
 
         targetsLabel.setFont (juce::Font (juce::FontOptions (15.0f).withStyle ("Bold")));
 
-        assignButton.setButtonText (ui::text ("+ Affecter à un paramètre…"));
+        assignButton.setButtonText (ui::text ("Affecter à un paramètre…"));
+        ui::icons::set (assignButton, "plus");
         assignButton.onClick = [this] { showAssignMenu(); };
 
         emptyLabel.setText (ui::text ("Créez un LFO avec « + LFO », puis affectez-le à des paramètres du rack."),
@@ -221,7 +227,7 @@ public:
         g.setFont (juce::Font (juce::FontOptions (15.0f)));
         g.drawText (lfo.getName(), 10, 0, w - 60, h, juce::Justification::centredLeft, true);
 
-        g.setColour (juce::Colour (0xffffb74d).withAlpha (0.8f));
+        g.setColour (ui::theme::palette().warn.withAlpha (0.8f));
         g.fillRect (w - 46.0f, h * 0.5f - 3.0f, 36.0f * engine.getLfoValue (row), 6.0f);
     }
 
@@ -265,7 +271,7 @@ private:
             // Plage de sortie
             auto low = juce::jlimit (0.0f, 1.0f, lfo.getOffset());
             auto high = juce::jlimit (0.0f, 1.0f, lfo.getOffset() + lfo.getAmplitude());
-            g.setColour (juce::Colour (0xffffb74d).withAlpha (0.12f));
+            g.setColour (ui::theme::palette().warn.withAlpha (0.12f));
             g.fillRect (juce::Rectangle<float>::leftTopRightBottom (inner.getX(), toY (high), inner.getRight(), toY (low)));
 
             juce::Path wave;
@@ -280,7 +286,7 @@ private:
                 else        wave.lineTo (point);
             }
 
-            g.setColour (juce::Colour (0xffffb74d));
+            g.setColour (ui::theme::palette().warn);
             g.strokePath (wave, juce::PathStrokeType (2.0f));
 
             // Valeur en cours
@@ -324,7 +330,7 @@ private:
                                juce::dontSendNotification);
             rangeText.setJustificationType (juce::Justification::centredRight);
 
-            removeButton.setButtonText (ui::text ("✕"));
+            ui::icons::set (removeButton, "x");
             removeButton.setTooltip (ui::text ("Retirer cette cible"));
             removeButton.onClick = [this]
             {

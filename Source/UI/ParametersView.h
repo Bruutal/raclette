@@ -3,6 +3,7 @@
 #include "Commands.h"
 
 #include "MidiLearnView.h"
+#include "Theme.h"
 
 /**
     Fenêtre « Paramètres et MIDI learn » d'une node du rack.
@@ -153,7 +154,7 @@ private:
                     parameter->setValueNotifyingHost ((float) slider.getValue());
             };
 
-            mapping.setColour (juce::Label::textColourId, juce::Colour (0xffffb74d));
+            mapping.setColour (juce::Label::textColourId, ui::theme::palette().warn);
             mapping.setJustificationType (juce::Justification::centredRight);
 
             learn.setButtonText (ui::text ("Learn…"));

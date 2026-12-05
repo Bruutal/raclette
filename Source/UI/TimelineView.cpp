@@ -4,6 +4,8 @@
 #include "MidiImport.h"
 #include "Dialogs.h"
 #include "Strings.h"
+#include "Theme.h"
+#include "Icons.h"
 
 using namespace rc;
 
@@ -186,8 +188,8 @@ public:
             }
         };
 
-        muteButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffef6c00));
-        soloButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xfffbc02d));
+        muteButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().mute);
+        soloButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().solo);
 
         muteButton.onClick = [this]
         {
@@ -199,14 +201,14 @@ public:
             if (auto t = track(); t.isValid()) { owner.beginEdit(); t.setSolo (! t.isSolo()); }
         };
 
-        armButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xffc62828));
+        armButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().arm);
         armButton.setTooltip (ui::text ("Armer la piste : elle enregistre quand « Rec » est actif et que la lecture tourne"));
         armButton.onClick = [this]
         {
             if (auto t = track(); t.isValid()) t.setArmed (! t.isArmed());
         };
 
-        monitorButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0xff1e88e5));
+        monitorButton.setColour (juce::TextButton::buttonOnColourId, ui::theme::palette().monitor);
         monitorButton.setTooltip (ui::text ("Écouter l'entrée de la piste (câblée dans le rack)"));
         monitorButton.onClick = [this]
         {
@@ -449,12 +451,15 @@ TimelineView::TimelineView (ShowEngine& e) : engine (e)
     hintLabel.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.55f));
     hintLabel.setJustificationType (juce::Justification::centredRight);
 
-    addTrackButton.setButtonText (ui::text ("+ Piste"));
+    addTrackButton.setButtonText (ui::text ("Piste"));
+    ui::icons::set (addTrackButton, "plus");
     importButton.setButtonText (ui::text ("Importer…"));
-    automationButton.setButtonText ("+ Automation");
+    ui::icons::set (importButton, "file-input");
+    automationButton.setButtonText ("Automation");
+    ui::icons::set (automationButton, "plus");
     automationButton.onClick = [this] { showAddAutomationMenu(); };
-    zoomOutButton.setButtonText (ui::text ("−"));
-    zoomInButton.setButtonText ("+");
+    ui::icons::set (zoomOutButton, "zoom-out");
+    ui::icons::set (zoomInButton, "zoom-in");
     snapToggle.setButtonText (ui::text ("Magnétisme"));
     snapToggle.setToggleState (true, juce::dontSendNotification);
 
@@ -1212,9 +1217,9 @@ void TimelineView::paintLanes (juce::Graphics& g, const Song& song)
 
             auto x1 = beatToX (recording.startBeat), x2 = beatToX (info.beatInSong);
             auto r = juce::Rectangle<float> (x1, trackTop (index) + 2.0f, juce::jmax (2.0f, x2 - x1), (float) trackHeight - 4.0f);
-            g.setColour (juce::Colour (0xffc62828).withAlpha (0.35f));
+            g.setColour (ui::theme::palette().arm.withAlpha (0.35f));
             g.fillRoundedRectangle (r, 4.0f);
-            g.setColour (juce::Colour (0xffef5350));
+            g.setColour (ui::theme::palette().stop);
             g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.5f);
             g.setFont (juce::Font (juce::FontOptions (12.0f).withStyle ("Bold")));
             g.drawText ("REC", r.reduced (8.0f, 2.0f).withHeight (14.0f), juce::Justification::centredLeft);

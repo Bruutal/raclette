@@ -1,12 +1,14 @@
 #include "ShowView.h"
 #include "Strings.h"
+#include "Theme.h"
+#include "Icons.h"
 #include "Dialogs.h"
 
 using namespace rc;
 
 namespace
 {
-    const juce::Colour playingColour (0xff4caf50);
+    const juce::Colour playingColour = ui::theme::palette().play;
 
     void styleHeader (juce::Label& l, const juce::String& text)
     {
@@ -152,20 +154,25 @@ public:
         if (info.songIndex == view.show().indexOfSong (song) && info.partIndex == row)
             paintPlayingMark (g, h);
 
-        auto textColour = view.findColour (juce::ListBox::textColourId);
-        g.setFont (juce::Font (juce::FontOptions (15.0f)));
-        g.setColour (textColour);
-        g.drawText (part.getName() + (part.isLoop() ? ui::text ("   ↻") : juce::String()),
-                    12, 0, w - 230, h, juce::Justification::centredLeft, true);
-
         juce::String details;
         if (part.hasTempo())   details << (part.hasTempoRamp() ? ui::text ("↗ ") : juce::String())
                                        << juce::String (part.getTempo(), 1) << " BPM   ";
         if (part.hasTimeSig()) details << part.getNumerator() << "/" << part.getDenominator() << "   ";
         details << ui::text ("mes. ") << (part.getBar() + 1);
 
+        // Les détails (à droite) prennent leur largeur réelle ; le nom a tout le reste
+        auto font = juce::Font (juce::FontOptions (15.0f));
+        auto detailsWidth = juce::jmin (w / 2, juce::roundToInt (std::ceil (juce::GlyphArrangement::getStringWidth (font, details))) + 2);
+        auto nameWidth = w - 12 - 8 - detailsWidth - 12;
+
+        auto textColour = view.findColour (juce::ListBox::textColourId);
+        g.setFont (font);
+        g.setColour (textColour);
+        g.drawText (part.getName() + (part.isLoop() ? ui::text ("   ↻") : juce::String()),
+                    12, 0, nameWidth, h, juce::Justification::centredLeft, true);
+
         g.setColour (textColour.withAlpha (0.6f));
-        g.drawText (details, w - 220, 0, 210, h, juce::Justification::centredRight);
+        g.drawText (details, w - 8 - detailsWidth, 0, detailsWidth, h, juce::Justification::centredRight);
     }
 
     void selectedRowsChanged (int row) override
@@ -201,9 +208,12 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     libraryList.setModel (libraryModel.get());
     libraryList.setRowHeight (30);
 
-    createSongButton.setButtonText (ui::text ("+ Chanson"));
+    createSongButton.setButtonText (ui::text ("Chanson"));
+    ui::icons::set (createSongButton, "plus");
     deleteSongButton.setButtonText (ui::text ("Supprimer"));
-    addToSetlistButton.setButtonText (ui::text ("Ajouter à la setlist  →"));
+    ui::icons::set (deleteSongButton, "trash");
+    addToSetlistButton.setButtonText (ui::text ("Ajouter à la setlist"));
+    ui::icons::set (addToSetlistButton, "arrow-right", true);
 
     createSongButton.onClick   = [this] { createSong(); };
     deleteSongButton.onClick   = [this] { deleteSong(); };
@@ -221,14 +231,15 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
             show().setActiveSetlist (index);   // le moteur repart au début de la nouvelle setlist
     };
 
-    setlistMenuButton.setButtonText (ui::text ("…"));
+    ui::icons::set (setlistMenuButton, "ellipsis");
     setlistMenuButton.onClick = [this] { showSetlistMenu(); };
 
     setlistTotal.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.75f));
 
     removeEntryButton.setButtonText (ui::text ("Retirer"));
-    moveUpButton.setButtonText (ui::text ("▲"));
-    moveDownButton.setButtonText (ui::text ("▼"));
+    ui::icons::set (removeEntryButton, "list-minus");
+    ui::icons::set (moveUpButton, "chevron-up");
+    ui::icons::set (moveDownButton, "chevron-down");
 
     removeEntryButton.onClick = [this] { removeSelectedEntry(); };
     moveUpButton.onClick      = [this] { moveSelectedEntry (-1); };
@@ -375,8 +386,10 @@ ShowView::ShowView (ShowEngine& e) : engine (e)
     partsList.setModel (partsModel.get());
     partsList.setRowHeight (28);
 
-    addPartButton.setButtonText (ui::text ("+ Partie"));
+    addPartButton.setButtonText (ui::text ("Partie"));
+    ui::icons::set (addPartButton, "plus");
     removePartButton.setButtonText (ui::text ("Supprimer"));
+    ui::icons::set (removePartButton, "trash");
     addPartButton.onClick    = [this] { addPart(); };
     removePartButton.onClick = [this] { removePart(); };
 

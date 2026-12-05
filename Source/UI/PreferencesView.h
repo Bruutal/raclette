@@ -3,10 +3,12 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "../App/AppInfo.h"
 #include "../Model/BlueprintLibrary.h"
+#include "../Model/LiveLayout.h"
 #include "Strings.h"
+#include "Theme.h"
 
 /**
-    Fichier › Préférences… : où l'application range ses fichiers, et le démarrage.
+    Fichier › Préférences… : où l'application range ses fichiers, le démarrage, l'apparence.
 
     Les choix sont écrits dans les réglages de l'application (app::settings()) et pris en
     compte tout de suite. Les fichiers déjà présents ne sont pas déplacés (sauf les blueprints,
@@ -62,6 +64,14 @@ public:
 
         blueprints->onChanged = [this] (const juce::File& before, const juce::File& after) { offerBlueprintCopy (before, after); };
 
+        layouts = std::make_unique<FolderRow> (
+            ui::text ("Layouts Live"),
+            ui::text ("Layouts de la vue Live (Affichage › Layouts Live…), communs à tous les shows. Les fichiers "
+                      "déjà présents ne sont pas déplacés."),
+            app::keys::layoutsFolder, [] { return app::layoutsFolder(); }, [] { return app::defaultLayoutsFolder(); });
+
+        layouts->onChanged = [this] (const juce::File&, const juce::File&) { layoutLibrary->refresh(); };
+
         reopenLastShow.setButtonText (ui::text ("Rouvrir le dernier show au démarrage"));
         reopenLastShow.setToggleState (app::reopenLastShow(), juce::dontSendNotification);
         reopenLastShow.onClick = [this]
@@ -105,10 +115,36 @@ public:
         languageNote.setText (juce::String::fromUTF8 ("Redémarrez l'application pour changer de langue.  ·  "
                                                       "Restart the application to change the language."),
                               juce::dontSendNotification);
-        languageNote.setColour (juce::Label::textColourId, juce::Colour (0xffffb74d));
+        languageNote.setColour (juce::Label::textColourId, ui::theme::palette().warn);
         languageNote.setVisible (false);
 
         setupInfo (startupTitle, ui::text ("Démarrage"), true);
+        setupInfo (appearanceTitle, ui::text ("Apparence"), true);
+
+        // Couleur d'accent : sélection, valeurs, onglet actif. Appliquée tout de suite.
+        accentLabel.setText (ui::text ("Couleur d'accent"), juce::dontSendNotification);
+        accentButton.setTooltip (ui::text ("Couleur des sélections, des valeurs et de l'onglet actif"));
+        accentButton.onClick = [this]
+        {
+            auto picker = std::make_unique<AccentPicker>();
+            picker->onChange = [safe = juce::Component::SafePointer<PreferencesView> (this)]
+            {
+                if (safe != nullptr)
+                    safe->updateAccentButton();
+            };
+            juce::CallOutBox::launchAsynchronously (std::move (picker), accentButton.getScreenBounds(), nullptr);
+        };
+
+        accentResetButton.setButtonText (ui::text ("Par défaut"));
+        accentResetButton.onClick = [this]
+        {
+            ui::theme::setAccent (ui::theme::defaultAccent());
+            saveSettings();
+            updateAccentButton();
+        };
+
+        updateAccentButton();
+
         setupInfo (otherTitle, ui::text ("Autres emplacements (non réglables)"), true);
         setupInfo (otherText,
                    ui::text ("•  Médias rassemblés (Fichier › Rassembler les médias) : « <show> - Médias », à côté du show.\n"
@@ -120,15 +156,16 @@ public:
 
         for (auto* c : std::initializer_list<juce::Component*> { projects.get(), recordings.get(), &recordingsNextToShow,
                                                                   samples.get(), &samplesNextToShow,
-                                                                  blueprints.get(), &startupTitle, &languageLabel, &languageBox,
-                                                                  &reopenLastShow, &otherTitle, &otherText, &openDataButton })
+                                                                  blueprints.get(), layouts.get(), &startupTitle, &languageLabel, &languageBox,
+                                                                  &reopenLastShow, &appearanceTitle, &accentLabel,
+                                                                  &accentButton, &accentResetButton, &otherTitle, &otherText, &openDataButton })
             addAndMakeVisible (c);
 
         addChildComponent (languageNote);
 
         updateRecordingsText();
         updateSamplesText();
-        setSize (780, 790);
+        setSize (780, 952);
     }
 
     void paint (juce::Graphics& g) override
@@ -149,6 +186,8 @@ public:
         samplesNextToShow.setBounds (r.removeFromTop (26));
         r.removeFromTop (14);
         blueprints->setBounds (r.removeFromTop (FolderRow::preferredHeight));
+        r.removeFromTop (14);
+        layouts->setBounds (r.removeFromTop (FolderRow::preferredHeight));
         r.removeFromTop (18);
 
         startupTitle.setBounds (r.removeFromTop (22));
@@ -159,6 +198,15 @@ public:
         languageNote.setBounds (r.removeFromTop (22));
         reopenLastShow.setBounds (r.removeFromTop (26));
         r.removeFromTop (18);
+
+        appearanceTitle.setBounds (r.removeFromTop (22));
+        auto accentRow = r.removeFromTop (28);
+        accentLabel.setBounds (accentRow.removeFromLeft (140));
+        accentButton.setBounds (accentRow.removeFromLeft (120));
+        accentRow.removeFromLeft (6);
+        accentResetButton.setBounds (accentRow.removeFromLeft (100));
+        r.removeFromTop (18);
+
 
         otherTitle.setBounds (r.removeFromTop (22));
         otherText.setBounds (r.removeFromTop (48));
@@ -275,6 +323,78 @@ private:
     };
 
     //==========================================================================
+    /** Choix de la couleur d'accent : quelques couleurs toutes prêtes et un sélecteur libre. */
+    class AccentPicker : public juce::Component,
+                         private juce::ChangeListener
+    {
+    public:
+        AccentPicker()
+        {
+            selector.setCurrentColour (ui::theme::palette().accent, juce::dontSendNotification);
+            selector.addChangeListener (this);
+            addAndMakeVisible (selector);
+
+            for (auto argb : { 0xffef7f2au, 0xffe5534bu, 0xffe0507au, 0xffa070e0u, 0xff4f8fe8u, 0xff2fb5c8u, 0xff4cbf73u, 0xffe6c040u })
+            {
+                auto* b = presets.add (new juce::TextButton());
+                b->setColour (juce::TextButton::buttonColourId, juce::Colour (argb));
+                b->onClick = [this, argb] { selector.setCurrentColour (juce::Colour (argb)); };
+                addAndMakeVisible (b);
+            }
+
+            setSize (300, 330);
+        }
+
+        ~AccentPicker() override
+        {
+            selector.removeChangeListener (this);
+            saveSettings();
+        }
+
+        void resized() override
+        {
+            auto r = getLocalBounds().reduced (4);
+            auto row = r.removeFromTop (28);
+            auto width = row.getWidth() / presets.size();
+
+            for (auto* b : presets)
+                b->setBounds (row.removeFromLeft (width).reduced (2, 0));
+
+            r.removeFromTop (6);
+            selector.setBounds (r);
+        }
+
+        std::function<void()> onChange;
+
+    private:
+        void changeListenerCallback (juce::ChangeBroadcaster*) override
+        {
+            ui::theme::setAccent (selector.getCurrentColour());
+
+            if (onChange != nullptr)
+                onChange();
+        }
+
+        juce::ColourSelector selector { juce::ColourSelector::showColourAtTop | juce::ColourSelector::showSliders
+                                        | juce::ColourSelector::showColourspace | juce::ColourSelector::editableColour };
+        juce::OwnedArray<juce::TextButton> presets;
+    };
+
+    static void saveSettings()
+    {
+        if (auto* s = app::settings())
+            s->saveIfNeeded();
+    }
+
+    void updateAccentButton()
+    {
+        auto accent = ui::theme::palette().accent;
+        accentButton.setColour (juce::TextButton::buttonColourId, accent);
+        accentButton.setButtonText ("#" + accent.toDisplayString (false));
+        accentResetButton.setEnabled (accent != ui::theme::defaultAccent());
+    }
+
+    //==========================================================================
     static void setupInfo (juce::Label& label, const juce::String& text, bool isTitle)
     {
         label.setText (text, juce::dontSendNotification);
@@ -337,10 +457,12 @@ private:
 
     //==========================================================================
     juce::SharedResourcePointer<rc::BlueprintLibrary> library;   // relue quand son dossier change
+    juce::SharedResourcePointer<rc::LiveLayoutLibrary> layoutLibrary;   // relue quand son dossier change
 
-    std::unique_ptr<FolderRow> projects, recordings, samples, blueprints;
+    std::unique_ptr<FolderRow> projects, recordings, samples, blueprints, layouts;
     juce::ToggleButton recordingsNextToShow, samplesNextToShow, reopenLastShow;
-    juce::Label startupTitle, otherTitle, otherText, languageLabel, languageNote;
+    juce::Label startupTitle, otherTitle, otherText, languageLabel, languageNote, appearanceTitle, accentLabel;
+    juce::TextButton accentButton, accentResetButton;
     juce::ComboBox languageBox;
     juce::String startLanguage;   // langue en service (celle du démarrage)
     juce::TextButton openDataButton;

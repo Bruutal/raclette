@@ -1,5 +1,7 @@
 #include "SequencerModules.h"
 #include "../App/Translation.h"
+#include "../UI/Theme.h"
+#include "../UI/Icons.h"
 
 namespace rc::modules
 {
@@ -11,6 +13,23 @@ namespace rc::modules
         const int defaultDrumNotes[] = { 36, 38, 42, 46, 39, 45, 48, 49, 51, 37, 41, 43, 47, 50, 56, 54 };
 
         void ignoreOff (int, const juce::MidiMessage&, int) {}
+
+        /** Bouton « Écouter » : joue le séquenceur sans lancer le transport. */
+        void setupPreviewButton (juce::TextButton& button, SequencerPreview& preview)
+        {
+            button.setTooltip (utf8 ("Écouter la séquence sans lancer la lecture (tempo de la chanson en cours, depuis son début)"));
+            button.onClick = [&preview] { preview.requested = ! preview.requested.load(); };
+        }
+
+        void refreshPreviewButton (juce::TextButton& button, const SequencerPreview& preview)
+        {
+            auto on = preview.requested.load();
+            button.setToggleState (on, juce::dontSendNotification);
+            ui::icons::set (button, on ? "square" : "play");
+
+            if (auto text = on ? utf8 ("Arrêt") : utf8 ("Écouter"); button.getButtonText() != text)
+                button.setButtonText (text);
+        }
 
         // État commun : paramètres + attributs propres au module
         std::unique_ptr<juce::XmlElement> parametersToXml (juce::AudioProcessor& processor, const char* tag)
@@ -104,7 +123,7 @@ namespace rc::modules
         midi.clear();
         applySnapshot();
 
-        auto& ctx = graph.getBlockContext();
+        auto& ctx = preview.contextFor (graph.getBlockContext(), buffer.getNumSamples());
         clock.beginBlock (ctx, midi);
 
         if (ctx.panic)
@@ -236,19 +255,26 @@ namespace rc::modules
                               juce::dontSendNotification);
                 hint.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.55f));
 
-                for (auto* c : std::initializer_list<juce::Component*> { &resolutionBox, &channelBox, &enabledButton, &hint })
+                setupPreviewButton (previewButton, module.preview);
+                refreshPreviewButton (previewButton, module.preview);
+
+                for (auto* c : std::initializer_list<juce::Component*> { &resolutionBox, &channelBox, &enabledButton, &previewButton, &hint })
                     addAndMakeVisible (c);
 
-                setSize (900, 460);
+                setSize (1000, 460);
                 setResizable (true, false);
                 startTimerHz (30);
             }
 
-            ~StepSequencerEditor() override   { enabledAttachment = nullptr; }
+            ~StepSequencerEditor() override
+            {
+                module.preview.requested = false;   // fenêtre fermée : l'écoute s'arrête
+                enabledAttachment = nullptr;
+            }
 
             void paint (juce::Graphics& g) override
             {
-                g.fillAll (juce::Colour (0xff1c1f24));
+                ui::theme::paintPanel (g, getLocalBounds());
 
                 auto rows = juce::jlimit (1, StepSequencerModule::maxRows, module.numRows.load());
                 auto steps = juce::jlimit (1, StepSequencerModule::maxSteps, module.numSteps.load());
@@ -273,7 +299,7 @@ namespace rc::modules
                         auto velocity = module.cells[r * StepSequencerModule::maxSteps + s].load();
                         auto beatGroup = (s / 4) % 2 == 0;
 
-                        g.setColour (velocity > 0 ? juce::Colour (0xffffb74d).withAlpha (0.35f + 0.65f * (float) velocity / 127.0f)
+                        g.setColour (velocity > 0 ? ui::theme::palette().accent.withAlpha (0.35f + 0.65f * (float) velocity / 127.0f)
                                                   : juce::Colours::white.withAlpha (beatGroup ? 0.08f : 0.04f));
                         g.fillRoundedRectangle (r2, 3.0f);
 
@@ -293,6 +319,7 @@ namespace rc::modules
 
                 auto place = [&top] (juce::Component& c, int width) { c.setBounds (top.removeFromLeft (width)); top.removeFromLeft (6); };
                 place (enabledButton, 70);
+                place (previewButton, 100);
                 place (rowsLabel, 48);    place (rowsSlider, 96);
                 place (stepsLabel, 32);   place (stepsSlider, 96);
                 place (resolutionLabel, 80); place (resolutionBox, 120);
@@ -385,6 +412,8 @@ namespace rc::modules
 
             void timerCallback() override
             {
+                refreshPreviewButton (previewButton, module.preview);
+
                 if (auto current = module.currentStep.load(); current != shownStep)
                 {
                     shownStep = current;
@@ -397,6 +426,7 @@ namespace rc::modules
             juce::Slider rowsSlider, stepsSlider, gateSlider;
             juce::ComboBox resolutionBox, channelBox;
             juce::ToggleButton enabledButton;
+            juce::TextButton previewButton;
             std::unique_ptr<juce::ButtonParameterAttachment> enabledAttachment;
 
             bool velocityMode = false;
@@ -450,7 +480,7 @@ namespace rc::modules
                 perCircle[(size_t) tag].addEvent (message, offset);
         };
 
-        auto& ctx = graph.getBlockContext();
+        auto& ctx = preview.contextFor (graph.getBlockContext(), buffer.getNumSamples());
 
         if (ctx.numSegments == 0 || ! enabled->get() || ctx.panic)
         {
@@ -603,7 +633,7 @@ namespace rc::modules
                 auto current = circle.currentStep.load();
                 auto radius = juce::jmin (area.getWidth(), area.getHeight()) * 0.5f - 8.0f;
                 auto centre = area.getCentre();
-                auto colour = circle.muted.load() ? juce::Colours::grey : juce::Colour (0xff4fc3f7);
+                auto colour = circle.muted.load() ? juce::Colours::grey : ui::theme::palette().accent;
 
                 g.setColour (juce::Colours::white.withAlpha (0.12f));
                 g.drawEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (centre), 1.0f);
@@ -679,6 +709,10 @@ namespace rc::modules
                 enabledAttachment = std::make_unique<juce::ButtonParameterAttachment> (*module.enabled, enabledButton);
                 addAndMakeVisible (enabledButton);
 
+                setupPreviewButton (previewButton, module.preview);
+                refreshPreviewButton (previewButton, module.preview);
+                addAndMakeVisible (previewButton);
+
                 hint.setText (utf8 ("Chaque cercle : n pas par mesure de 4 temps (la signature est ignorée), k coups répartis "
                                     "au mieux, une rotation. Sortie « Tous » + une sortie MIDI par cercle (rack). "
                                     "Nombre de cercles : « Configurer… » dans le rack."),
@@ -697,15 +731,21 @@ namespace rc::modules
                 startTimerHz (30);
             }
 
-            ~EuclideanEditor() override   { enabledAttachment = nullptr; }
+            ~EuclideanEditor() override
+            {
+                module.preview.requested = false;   // fenêtre fermée : l'écoute s'arrête
+                enabledAttachment = nullptr;
+            }
 
-            void paint (juce::Graphics& g) override   { g.fillAll (juce::Colour (0xff1c1f24)); }
+            void paint (juce::Graphics& g) override   { ui::theme::paintPanel (g, getLocalBounds()); }
 
             void resized() override
             {
                 auto r = getLocalBounds().reduced (10);
                 auto top = r.removeFromTop (50);
                 enabledButton.setBounds (top.removeFromLeft (80).withHeight (26));
+                previewButton.setBounds (top.removeFromLeft (100).withHeight (26));
+                top.removeFromLeft (10);
                 hint.setBounds (top);
                 r.removeFromTop (6);
 
@@ -720,12 +760,15 @@ namespace rc::modules
 
             void timerCallback() override
             {
+                refreshPreviewButton (previewButton, module.preview);
+
                 for (auto* v : views)
                     v->refreshStep();
             }
 
             EuclideanModule& module;
             juce::ToggleButton enabledButton;
+            juce::TextButton previewButton;
             std::unique_ptr<juce::ButtonParameterAttachment> enabledAttachment;
             juce::Label hint;
             juce::OwnedArray<CircleView> views;

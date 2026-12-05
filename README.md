@@ -138,6 +138,9 @@ language: one more `xx.txt` table, plus its entry in `Translation.cpp` and the P
 Raclette is free software, under the **GNU AGPL v3** licence (`LICENSE` file): anyone may use,
 copy, modify and share it, provided they share their changes under the same licence. Components:
 - **JUCE** (https://juce.com), under the AGPLv3 licence;
+- the **Inter** font (https://rsms.me/inter/), under the SIL Open Font License 1.1
+  (`Resources/Fonts/LICENSE-Inter.txt`);
+- **Lucide** icons (https://lucide.dev), under the ISC licence (`Resources/Icons/LICENSE-Lucide.txt`);
 - Steinberg's **ASIO SDK**, under the GPLv3 licence (the open option of its dual licence).
   ASIO is a technology and trademark of Steinberg Media Technologies GmbH.
 
@@ -228,7 +231,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   reset to 0 dB. Automatable in the timeline ("+ Automation" > Console). Gains apply directly to
   the driver's stream, before and after the rack.
 - **Recording**:
-  - **timeline tracks**: "R" arms a track, "● Rec" (transport bar) enables record mode; during
+  - **timeline tracks**: "R" arms a track, "Rec" (transport bar) enables record mode; during
     playback, the armed tracks of the current song record. An audio track records what arrives on
     its input pins in the rack (wire the interface inputs to them): mono, or stereo if the 2nd pin
     is wired. "I" monitors the input. A MIDI track records what arrives on its MIDI input, and
@@ -260,14 +263,78 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   channels (notes, sound, sustain) in plugins, MIDI tracks and every MIDI output of the interface; plugin
   internal buffers (reverb, delay tails) are cleared.
 - **Shortcuts** (Shortcuts tab): play / stop, stop, start of song, previous / next song and part,
-  click, record mode, panic, Live mode — reassignable, remembered, and active everywhere: every
+  click, record mode, panic, Live mode, next Live layout — reassignable, remembered, and active
+  everywhere: every
   tab, the MIDI editor, plugin and parameter windows, Live mode (only a text field keeps its
-  keys). Defaults: Space, Home, Page Up / Down, Ctrl + ← / →, K, Ctrl + R, Esc, F11.
+  keys). Defaults: Space, Home, Page Up / Down, Ctrl + ← / →, K, Ctrl + R, Esc, F11, Shift + F11.
   In a loop set to finish, pressing Space, Page Down or Ctrl + → twice (within 2 s) leaves right
   away (see **loops**).
-- **Live mode** ("Live" button, F11): full screen for the stage. Current song in large type, part,
-  position, tempo, beats of the bar, next part and bars remaining, next song in the setlist, a
-  timeline of the parts scrolling under a fixed playhead in the centre.
+- **Live mode** ("Live" button, F11, Display menu): full screen for the stage. Current song in
+  large type, part, position, tempo, beats of the bar, next part and bars remaining, next song in
+  the setlist, a timeline of the parts scrolling under a fixed playhead in the centre.
+- **Live layouts** (Display › Live layouts…): the Live view is made of freely placed widgets
+  (each of the elements above, the "Exit" button), and also:
+  - **Clock** (system time, seconds optional).
+  - **Countdown** (festivals, fixed time slot): remaining time in large type, Start / Pause and
+    Reset buttons (can be hidden). In the Live view, click the time to type the duration: "45"
+    (minutes), "12:30", "1:15:00", then Enter. Orange then red below adjustable thresholds
+    (5 and 1 min by default); after zero, counts the overrun (+mm:ss) or stays at zero. One
+    countdown for the whole application (every Countdown widget shares it), duration
+    remembered; "Countdown: start / pause" and "Countdown: reset" shortcuts (no default key,
+    assign them in the Shortcuts tab).
+  - **Full setlist**: numbers and durations (optional), current song highlighted (adjustable
+    colour), songs already played dimmed (adjustable colour); the list scrolls to keep the current
+    song visible (adjustable number of rows). Marking the current song, to combine: coloured
+    background, arrow on the left, progress bar behind it (position in the song, adjustable
+    colour).
+  - **Meters**: inputs and / or outputs of the interface enabled in the Audio / MIDI tab (peak,
+    -60 to +6 dB, 0 dB mark), every channel or a list ("1-2, 5"), vertical or horizontal,
+    with the channel names (those of their rack pins).
+  - **Parameter**: the state of a parameter of a rack node (bypass, a plugin or module
+    parameter, force stop), as a knob, a fader, a LED (lit from half of the range) or the value
+    alone; name (automatic "node · parameter" or custom) and value can be shown, indicator
+    colour. Display only: nothing is adjusted from the Live view. The node is referred to by
+    its name, since layouts are shared by every show: keeping the same node name from one show
+    to another ("Guitar amp"…) keeps the widget working; a node missing from the open show is
+    greyed out.
+  - **Text**: free multi-line text, formatted with tags and filled with variables. "Edit the
+    text…" (inspector) opens a window with a formatting bar (around the selection), the preview
+    with real data and the list of every variable (double-click: insert). Settings: base size
+    and font, horizontal and vertical alignment, bold, italic, colour.
+    - Tags: `<b>bold</b>`, `<i>italic</i>`, `<u>underline</u>`, `<color=#ff8800>colour</color>`
+      (or a name: `red`, `white`…), `<size=64>size</size>`, `<font=Arial>font</font>`. Sizes are
+      in points for a 1080-pixel-high screen, and follow the actual screen size. An unknown tag
+      stays as text.
+    - Variables: `{{song.title}}`, `{{song.number}}`, `{{song.duration}}`,
+      `{{song.remaining}}`, `{{part.name}}`, `{{part.next}}`, `{{part.barsToNext}}`,
+      `{{position.bar}}`, `{{position.beat}}`, `{{tempo}}`, `{{signature}}`,
+      `{{transport.state}}`, `{{loop.status}}`, `{{setlist.name}}`, `{{setlist.position}}`,
+      `{{setlist.count}}`, `{{setlist.duration}}`, `{{nextSong.title}}`, `{{show.name}}`,
+      `{{time}}`, `{{time.seconds}}`, `{{date}}`, `{{countdown}}`, and a parameter's value:
+      `{{node:Node name.Parameter name}}` (e.g. `{{node:Guitar amp.Gain}}`, or `.Bypass`,
+      `.Force stop`). An unknown variable is shown as is.
+  - Dedicated editor: a preview in the screen's format (16:9, 16:10, 4:3, 21:9 or a connected
+    screen), with real data. Drag a widget to move it, its handles to resize it, snapped to the
+    grid (Alt: no snapping; Grid / Snap in the toolbar). "+ Add", widget list (tick box:
+    visible), duplicate, delete, bring forward / send backward, right-click on a widget.
+    Keyboard: arrows (one cell, Shift: five), Delete, Ctrl + D, Ctrl + Z / Ctrl + Y, Esc
+    (deselect).
+  - Widget settings (on the right): position and size in % of the screen, visible, colour
+    ("Automatic": the original one); for texts: size (% of the widget's height), alignment, bold,
+    italic.
+    - **Frame** (every widget): background, border and its width, corner radius, inner margin
+      (in points for a 1080-pixel-high screen). Colours with transparency.
+    - **Colours** of the elements, depending on the widget: play / stop, first beat, timeline
+      playhead and background, pending loop exit, countdown thresholds, meter levels and
+      background, knob and fader track.
+    - With nothing selected (click an empty spot of the preview, or Esc): **screen background**
+      and grid of the layout.
+  - Layouts belong to the application (not to the show): new, duplicate, rename, delete (to the
+    bin), import / export a `.rclayout` file. Saved automatically; the Live view follows changes
+    live.
+  - "Default" (the original view) cannot be changed: duplicate it to customise it.
+  - Layout in use: "Use live" in the editor, Display menu, or Shift + F11 (next layout,
+    reassignable).
 - **LFO** (LFO tab): sine, square, triangle; rate in beats (locked to the song position, free
   when stopped) or in Hz; amplitude, offset, phase. Each LFO drives one or more rack parameters,
   each within its own range (min / max).
@@ -283,6 +350,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   rotation, note, velocity, channel. "All" output plus one MIDI output per circle in the rack.
   Number of circles: "Configure…".
   Both sequencers follow the transport (locked to the song) and go silent when stopped.
+  "Listen" (in their window) plays the sequence without starting playback: tempo of the current
+  song, from its start; stops when playback starts or when the window closes.
 - **Volume to CC module** (MIDI modules): audio input (mono), MIDI output. The level (smoothed
   peak, in dB between "Floor" and 0 dB, after the input gain) becomes a CC between "Output min" and
   "Output max" (min > max: inverted). "Sends / s" limits the rate (ToneX…), "Smoothing" (ms)
@@ -381,7 +450,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - CCs are applied as soon as they arrive, on the MIDI thread (no added latency); MIDI moves do
     not fill the undo history, assignments do.
 - **Snapshots** (panel on the right of the Rack tab), like Quad Cortex scenes:
-  - "+ Capture" stores the value of every rack parameter; "Update" captures again;
+  - "Capture" stores the value of every rack parameter; "Update" captures again;
   - recall: double-click / "Recall", Program Change (PC 0 = 1st snapshot, channel and port of your
     choice), start of a song ("Snapshot at start" in the song editor), start of a part (in the
     part editor, ◆ in the timeline);
@@ -405,7 +474,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - **Filter** (MIDI module): channel, notes / CC / PC with ranges, pitch bend, aftertouch, other
     messages;
   - inputs / outputs mono by default (stereo optional), adjustable count (right-click >
-    Configure…); right-click a pin to name an input / output; double-click for the editor; every
+    Configure…, which only shows the settings that apply to the module); right-click a pin to name
+    an input / output; double-click for the editor; every
     setting is a parameter (MIDI learn, snapshots) and is saved in the project.
 - **Audio / MIDI**: driver, channels, buffer, MIDI inputs; **several MIDI outputs** to tick (each one
   has its pin on the rack's MIDI outputs node). The click notes go wherever their MIDI cable leads
@@ -414,13 +484,21 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 - **Language**: English or French. By default ("Automatic"), the system's: French if Windows /
   macOS is set to French, English otherwise. Changed in File › Preferences › Language, applied at
   the next start.
-- **Preferences** (File › Preferences…): where files are stored, the language and startup.
+- **Appearance**: dark theme with neutral greys, embedded Inter font (same look on Windows and
+  macOS). The **accent colour** (selections, values, active tab) is chosen in File › Preferences ›
+  Appearance: ready-made colours or a free picker, applied immediately.
+  Vector icons (Lucide) in the toolbars.
+  Module windows (Mixer, Recorder, sequencers, MIDI tools, Macro, Sample launcher) in a "plugin"
+  style: raised knobs with a glowing arc, capped faders, lit buttons that glow.
+- **Preferences** (File › Preferences…): where files are stored, the language, startup and the
+  appearance.
 
   | Files | Default | Adjustable |
   |---|---|---|
   | Shows (`.rcshow`; old `.lsshow` files still open) | wherever you save them; suggested folder: `Documents/<name>` | yes (suggested folder) |
   | Recordings (tracks, multitrack recorder) | `<show> - Enregistrements`, next to the show; show not saved yet: `Documents/<name>/Enregistrements` | yes: next to the show or a fixed folder |
   | Blueprints | `<data>/Blueprints` | yes (copying the existing ones is offered) |
+  | Live layouts (`.rclayout`) | `<data>/Layouts` | yes |
   | Samples (Sample launcher) | `<show> - Samples`, next to the show; show not saved yet: `Documents/<name>/Samples` | yes: next to the show or a fixed folder |
   | Collected media | `<show> - Médias`, next to the show | no |
   | Settings, scanned plugins, shortcuts | `<data>` = `%APPDATA%\<name>` (Windows), `~/Library/Application Support/<name>` (macOS) | no |
@@ -471,9 +549,13 @@ Source/
     SampleLauncher  Pad: samples decoded into memory, velocity ranges.
     AudioEngine     Devices, plugins, disk thread, graph hookup.
     ShowEngine      Compiles the show, keeps the graph up to date, navigation, playhead.
-  UI/               Window, transport, Show, Timeline, settings.
+  UI/               Window, transport, Show, Timeline, settings; Theme: palette, font, drawing of
+                    the controls (LookAndFeel).
 Resources/
   Translations/     Translation tables (en.txt), embedded in the executable.
+  Fonts/            Inter font (embedded in the executable) and its licence.
+  Icons/            Lucide icons (.svg, embedded in the executable, called by name: UI/Icons.h) and
+                    their licence.
 Tests/              Tests of the musical computations and the transport (ctest).
 ```
 
@@ -496,6 +578,14 @@ sample-rate conversion. A jump into the middle of an event can produce a few mil
 silence while the disk catches up.
 
 ## Known issues
+
+- **Crash reports**: if the application crashes, a report is written to the "Crashes" folder of
+  the data folder (`%APPDATA%\Raclette\Crashes`, `~/Library/Application Support/Raclette/Crashes`):
+  a `.txt` (version, faulting module, e.g. a plugin DLL, call stack, last editors opened) and, on
+  Windows, a `.dmp` minidump. The next launch says so and offers to open the folder. To read a
+  `.dmp`: open it in Visual Studio (File > Open), with the `.exe` and `.pdb` of the same build,
+  then "Debug with Native Only". Not every crash can be caught (heap corruption, plugins that
+  install their own handler).
 
 - On the first launch of this version, the audio settings have to be set once more (they used to
   be stored by Tracktion).

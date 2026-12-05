@@ -48,7 +48,9 @@ namespace app
         inline const char* const blueprintsFolder        = "blueprintsFolder";
         inline const char* const samplesFolder           = "samplesFolder";
         inline const char* const samplesNextToProject    = "samplesNextToProject";
+        inline const char* const layoutsFolder           = "layoutsFolder";
         inline const char* const reopenLastShow          = "reopenLastShow";
+        inline const char* const accentColour            = "accentColour";
     }
 
     /** Dossier réglé sous `key`, ou `fallback` (pas de réglage, ou disque absent). */
@@ -81,6 +83,7 @@ namespace app
     inline juce::File defaultRecordingsFolder()   { return documentsFolder().getChildFile ("Enregistrements"); }
     inline juce::File defaultBlueprintsFolder()   { return dataFolder().getChildFile ("Blueprints"); }
     inline juce::File defaultSamplesFolder()      { return documentsFolder().getChildFile ("Samples"); }
+    inline juce::File defaultLayoutsFolder()      { return dataFolder().getChildFile ("Layouts"); }
 
     /** Où proposer d'ouvrir / d'enregistrer les shows. */
     inline juce::File projectsFolder()            { return folderSetting (keys::projectsFolder, defaultProjectsFolder()); }
@@ -99,6 +102,9 @@ namespace app
 
     /** Dossier des samples quand ils ne vont pas à côté du show (ou show pas encore enregistré). */
     inline juce::File samplesFolder()             { return folderSetting (keys::samplesFolder, defaultSamplesFolder()); }
+
+    /** Layouts de la vue Live (.rclayout), communs à tous les shows. */
+    inline juce::File layoutsFolder()             { return folderSetting (keys::layoutsFolder, defaultLayoutsFolder()); }
 
     inline bool reopenLastShow()                  { return boolSetting (keys::reopenLastShow, true); }
 }

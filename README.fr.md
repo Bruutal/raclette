@@ -139,6 +139,9 @@ Raclette est un logiciel libre, sous licence **GNU AGPL v3** (fichier `LICENSE`)
 l'utiliser, le copier, le modifier et le partager, à condition de partager aussi ses modifications
 sous la même licence. Composants utilisés :
 - **JUCE** (https://juce.com), sous licence AGPLv3 ;
+- police **Inter** (https://rsms.me/inter/), sous licence SIL Open Font License 1.1
+  (`Resources/Fonts/LICENSE-Inter.txt`) ;
+- icônes **Lucide** (https://lucide.dev), sous licence ISC (`Resources/Icons/LICENSE-Lucide.txt`) ;
 - **SDK ASIO** de Steinberg, sous licence GPLv3 (option ouverte de sa double licence).
   ASIO est une technologie et une marque de Steinberg Media Technologies GmbH.
 
@@ -235,7 +238,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   rappel par les snapshots, retour à 0 dB. Automatisable dans la timeline (« + Automation » >
   Console). Les gains s'appliquent directement au flux du pilote, avant et après le rack.
 - **Enregistrement** :
-  - **pistes de la timeline** : « R » arme une piste, « ● Rec » (barre de transport) active le
+  - **pistes de la timeline** : « R » arme une piste, « Rec » (barre de transport) active le
     mode enregistrement ; pendant la lecture, les pistes armées de la chanson en cours
     enregistrent. Une piste audio enregistre ce qui arrive sur ses broches d'entrée dans le
     rack (câblez-y les entrées de l'interface) : mono, ou stéréo si la 2e broche est câblée.
@@ -271,16 +274,81 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   sur les 16 canaux (notes, son, sustain) dans les plugins, les pistes MIDI et toutes les sorties MIDI
   de l'interface ; les tampons internes des plugins (queues de reverb, delay) sont vidés.
 - **Raccourcis** (onglet Raccourcis) : lecture / arrêt, arrêt, début de la chanson, chanson et
-  partie précédente / suivante, clic, mode enregistrement, panique, mode Live — réaffectables,
+  partie précédente / suivante, clic, mode enregistrement, panique, mode Live, layout Live
+  suivant — réaffectables,
   mémorisés, et actifs partout : tous les onglets, l'éditeur MIDI, les fenêtres des plugins et
   des paramètres, le mode Live (seul un champ de saisie garde ses touches). Par défaut :
-  Espace, Début, Page préc. / suiv., Ctrl + ← / →, K, Ctrl + R, Échap, F11.
+  Espace, Début, Page préc. / suiv., Ctrl + ← / →, K, Ctrl + R, Échap, F11, Maj + F11.
   Dans une boucle à terminer, appuyer deux fois (moins de 2 s) sur Espace, Page suiv. ou
   Ctrl + → sort tout de suite (voir **boucles**).
-- **Mode Live** (bouton « Live », F11) : plein écran pour la scène. Chanson en cours en grand,
-  partie, position, tempo, pulsations de la mesure, partie suivante et mesures restantes,
-  chanson suivante de la setlist, timeline des parties qui défile sous une tête de lecture fixe
-  au centre.
+- **Mode Live** (bouton « Live », F11, menu Affichage) : plein écran pour la scène. Chanson en
+  cours en grand, partie, position, tempo, pulsations de la mesure, partie suivante et mesures
+  restantes, chanson suivante de la setlist, timeline des parties qui défile sous une tête de
+  lecture fixe au centre.
+- **Layouts Live** (Affichage › Layouts Live…) : la vue Live se compose de widgets placés
+  librement : chacun des éléments ci-dessus, le bouton « Quitter », et aussi :
+  - **Horloge** (heure du système, secondes au choix).
+  - **Décompte** (festivals, créneau imposé) : temps restant en grand, boutons Démarrer / Pause
+    et Réinitialiser (masquables). Dans la vue Live, un clic sur le temps permet de saisir la
+    durée : « 45 » (minutes), « 12:30 », « 1:15:00 », puis Entrée. Orange puis rouge sous des
+    seuils réglables (5 et 1 min par défaut) ; après zéro, compte le dépassement (+mm:ss) ou
+    reste à zéro. Un seul décompte pour toute l'application (tous les widgets Décompte le
+    partagent), durée mémorisée ; raccourcis « Décompte : démarrer / pause » et
+    « Décompte : réinitialiser » (sans touche par défaut, à affecter dans l'onglet Raccourcis).
+  - **Setlist complète** : numéros et durées (au choix), chanson en cours mise en évidence
+    (couleur réglable), chansons jouées estompées (couleur réglable) ; la liste défile pour
+    garder la chanson en cours visible (nombre de lignes réglable). Repérage de la chanson en
+    cours, à combiner : fond coloré, flèche à gauche, barre de progression en fond (avancement
+    dans la chanson, couleur réglable).
+  - **Vumètres** : entrées et / ou sorties de l'interface activées dans l'onglet Audio / MIDI
+    (crête, -60 à +6 dB, repère à 0 dB), tous les canaux ou une liste (« 1-2, 5 »), verticaux
+    ou horizontaux, avec le nom des canaux (celui de leur broche dans le rack).
+  - **Paramètre** : l'état d'un paramètre d'un node du rack (bypass, paramètre d'un plugin ou
+    d'un module, arrêt forcé), en potard, fader, LED (allumée à partir de la moitié de la
+    course) ou valeur seule ; nom (automatique « node · paramètre » ou personnalisé) et valeur
+    affichables, couleur de l'indicateur. Affichage seul : rien ne se règle depuis la vue Live.
+    Le node est désigné par son nom, puisque les layouts sont communs à tous les shows : un
+    même nom de node d'un show à l'autre (« Ampli guitare »…) garde le widget fonctionnel ; un
+    node absent du show ouvert s'affiche grisé.
+  - **Texte** : texte libre sur plusieurs lignes, mis en forme par balises et rempli par des
+    variables. « Modifier le texte… » (inspecteur) ouvre une fenêtre avec une barre de mise en
+    forme (autour de la sélection), l'aperçu avec les vraies données et la liste de toutes les
+    variables (double-clic : insérer). Réglages : taille et police de base, alignement
+    horizontal et vertical, gras, italique, couleur.
+    - Balises : `<b>gras</b>`, `<i>italique</i>`, `<u>souligné</u>`,
+      `<color=#ff8800>couleur</color>` (ou un nom : `red`, `white`…), `<size=64>taille</size>`,
+      `<font=Arial>police</font>`. Les tailles sont en points pour un écran de 1080 pixels de
+      haut, et suivent la taille réelle de l'écran. Une balise inconnue reste du texte.
+    - Variables : `{{song.title}}`, `{{song.number}}`, `{{song.duration}}`,
+      `{{song.remaining}}`, `{{part.name}}`, `{{part.next}}`, `{{part.barsToNext}}`,
+      `{{position.bar}}`, `{{position.beat}}`, `{{tempo}}`, `{{signature}}`,
+      `{{transport.state}}`, `{{loop.status}}`, `{{setlist.name}}`, `{{setlist.position}}`,
+      `{{setlist.count}}`, `{{setlist.duration}}`, `{{nextSong.title}}`, `{{show.name}}`,
+      `{{time}}`, `{{time.seconds}}`, `{{date}}`, `{{countdown}}`, et la valeur d'un paramètre :
+      `{{node:Nom du node.Nom du paramètre}}` (ex. `{{node:Ampli guitare.Gain}}`, ou
+      `.Bypass`, `.Arrêt forcé`). Une variable inconnue reste affichée telle quelle.
+  - Éditeur dédié : aperçu au format de l'écran (16:9, 16:10, 4:3, 21:9 ou un écran branché),
+    avec de vraies données. Glisser un widget pour le déplacer, ses poignées pour le
+    redimensionner, aimantés à la grille (Alt : sans aimant ; Grille / Magnétisme dans la barre).
+    « + Ajouter », liste des widgets (case : visible), dupliquer, supprimer, vers l'avant /
+    l'arrière, clic droit sur un widget. Clavier : flèches (une case, Maj : cinq), Suppr,
+    Ctrl + D, Ctrl + Z / Ctrl + Y, Échap (désélectionner).
+  - Réglages du widget (à droite) : position et taille en % de l'écran, visible, couleur
+    (« Automatique » : celle d'origine) ; pour les textes : taille (% de la hauteur du widget),
+    alignement, gras, italique.
+    - **Cadre** (tous les widgets) : fond, bordure et son épaisseur, arrondi des angles, marge
+      intérieure (en points pour un écran de 1080 pixels de haut). Couleurs avec transparence.
+    - **Couleurs** des éléments, selon le widget : lecture / arrêt, première pulsation, tête de
+      lecture et fond de la timeline, sortie de boucle en attente, seuils du décompte, niveaux
+      et fond des vumètres, rail du potard et du fader.
+    - Sans sélection (clic dans le vide de l'aperçu, ou Échap) : **fond de l'écran** et grille
+      du layout.
+  - Layouts communs à toute l'application (pas au show) : nouveau, dupliquer, renommer,
+    supprimer (corbeille), importer / exporter un fichier `.rclayout`. Enregistrement
+    automatique ; la vue Live suit les modifications en direct.
+  - « Par défaut » (la vue d'origine) ne se modifie pas : le dupliquer pour le personnaliser.
+  - Layout utilisé : « Utiliser en live » dans l'éditeur, menu Affichage, ou Maj + F11 (layout
+    suivant, réaffectable).
 - **LFO** (onglet LFO) : sinus, carré, triangle ; fréquence en temps (calée sur la position
   dans la chanson, libre à l'arrêt) ou en Hz ; amplitude, offset, phase. Chaque LFO pilote un
   ou plusieurs paramètres du rack, chacun dans sa plage (min / max).
@@ -297,6 +365,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   canal. Sortie « Tous » et une sortie MIDI par cercle dans le rack. Nombre de cercles :
   « Configurer… ».
   Les deux séquenceurs suivent le transport (calés sur la chanson) et se taisent à l'arrêt.
+  « Écouter » (dans leur fenêtre) joue la séquence sans lancer la lecture : tempo de la chanson
+  en cours, depuis son début ; s'arrête quand la lecture démarre ou à la fermeture de la fenêtre.
 - **Module Volume to CC** (modules MIDI) : entrée audio (mono), sortie MIDI. Le niveau (crête lissée, en dB
   entre « Plancher » et 0 dB, après le gain d'entrée) devient un CC entre « Sortie min » et
   « Sortie max » (min > max : sens inversé). « Envois / s » limite la cadence (ToneX…),
@@ -395,7 +465,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - les CC sont appliqués dès leur arrivée, sur le thread MIDI (aucune latence ajoutée) ;
     les mouvements MIDI ne remplissent pas l'historique d'annulation, les assignations si.
 - **Snapshots** (panneau à droite de l'onglet Rack), façon scènes du Quad Cortex :
-  - « + Capturer » mémorise la valeur de tous les paramètres du rack ; « Mettre à jour » recapture ;
+  - « Capturer » mémorise la valeur de tous les paramètres du rack ; « Mettre à jour » recapture ;
   - rappel : double-clic / « Rappeler », Program Change (PC 0 = 1er snapshot, canal et port au choix),
     début de chanson (« Snapshot au début » dans l'éditeur de chanson), début de partie
     (dans l'éditeur de partie, ◆ dans la timeline) ;
@@ -421,7 +491,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - **Router** : une entrée -> N sorties, un interrupteur par sortie (fondu de 10 ms, sans clic) ;
   - **Filter** (module MIDI) : canal, notes / CC / PC avec plages, pitch bend, aftertouch, autres messages ;
   - entrées / sorties mono par défaut (stéréo au choix), nombre réglable (clic droit >
-    Configurer…) ; clic droit sur une broche pour nommer une entrée / sortie ; double-clic
+    Configurer…, qui ne montre que les réglages utiles au module) ; clic droit sur une broche pour
+    nommer une entrée / sortie ; double-clic
     pour l'éditeur ; tous les réglages sont des paramètres (MIDI learn, snapshots) et sont
     enregistrés dans le projet.
 - **Audio / MIDI** : pilote, canaux, buffer, entrées MIDI ; **plusieurs sorties MIDI** à cocher (chacune
@@ -431,13 +502,21 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 - **Langue** : français ou anglais. Par défaut (« Automatique »), celle du système : français si
   Windows / macOS est en français, anglais sinon. Se change dans Fichier › Préférences › Langue,
   pris en compte au redémarrage.
-- **Préférences** (Fichier › Préférences…) : où sont rangés les fichiers, la langue et le démarrage.
+- **Apparence** : thème sombre aux gris neutres, police Inter intégrée (même rendu sous Windows et
+  macOS). La **couleur d'accent** (sélections, valeurs, onglet actif) se choisit dans Fichier ›
+  Préférences › Apparence : couleurs toutes prêtes ou sélecteur libre, appliquée tout de suite.
+  Icônes vectorielles (Lucide) dans les barres d'outils.
+  Fenêtres des modules (Mixer, Recorder, séquenceurs, outils MIDI, Macro, Sample launcher) en style
+  « plugin » : potards en relief avec arc lumineux, faders à capuchon, boutons allumés qui rayonnent.
+- **Préférences** (Fichier › Préférences…) : où sont rangés les fichiers, la langue, le démarrage et
+  l'apparence.
 
   | Fichiers | Par défaut | Réglable |
   |---|---|---|
   | Shows (`.rcshow` ; les anciens `.lsshow` s'ouvrent toujours) | là où on les enregistre ; dossier proposé : `Documents/<nom>` | oui (dossier proposé) |
   | Enregistrements (pistes, enregistreur multipiste) | `<show> - Enregistrements`, à côté du show ; show pas encore enregistré : `Documents/<nom>/Enregistrements` | oui : à côté du show ou dossier fixe |
   | Blueprints | `<données>/Blueprints` | oui (copie proposée des existants) |
+  | Layouts Live (`.rclayout`) | `<données>/Layouts` | oui |
   | Samples (Sample launcher) | `<show> - Samples`, à côté du show ; show pas encore enregistré : `Documents/<nom>/Samples` | oui : à côté du show ou dossier fixe |
   | Médias rassemblés | `<show> - Médias`, à côté du show | non |
   | Réglages, plugins scannés, raccourcis | `<données>` = `%APPDATA%\<nom>` (Windows), `~/Library/Application Support/<nom>` (macOS) | non |
@@ -488,9 +567,13 @@ Source/
     SampleLauncher  Touche de pad : samples décodés en mémoire, plages de vélocité.
     AudioEngine     Périphériques, plugins, thread disque, branchement du graphe.
     ShowEngine      Compile le show, tient le graphe à jour, navigation, tête de lecture.
-  UI/               Fenêtre, transport, Show, Timeline, réglages.
+  UI/               Fenêtre, transport, Show, Timeline, réglages ; Theme : palette, police, dessin
+                    des contrôles (LookAndFeel).
 Resources/
   Translations/     Tables de traduction (en.txt), intégrées à l'exécutable.
+  Fonts/            Police Inter (intégrée à l'exécutable) et sa licence.
+  Icons/            Icônes Lucide (.svg, intégrées à l'exécutable, appelées par leur nom : UI/Icons.h)
+                    et leur licence.
 Tests/              Tests des calculs musicaux et du transport (ctest).
 ```
 
@@ -514,6 +597,15 @@ modèle à l'enregistrement et avant leur suppression (l'annulation les restaure
 événement peut produire quelques millisecondes de silence le temps que le disque rattrape.
 
 ## Points connus
+
+- **Rapports de plantage** : si l'application plante, un rapport est écrit dans le dossier
+  « Crashes » du dossier de données (`%APPDATA%\Raclette\Crashes`,
+  `~/Library/Application Support/Raclette/Crashes`) : un `.txt` (version, module fautif, par
+  exemple la DLL d'un plugin, pile d'appels, derniers éditeurs ouverts) et, sous Windows, un
+  minidump `.dmp`. Le lancement suivant le signale et propose d'ouvrir le dossier. Pour lire un
+  `.dmp` : l'ouvrir dans Visual Studio (Fichier > Ouvrir), avec le `.exe` et le `.pdb` de la même
+  compilation, puis « Déboguer avec Natif uniquement ». Tous les plantages ne sont pas rattrapables
+  (corruption du tas, plugins qui posent leur propre gestionnaire).
 
 - Au premier lancement de cette version, les réglages audio sont à refaire une fois
   (ils étaient auparavant stockés par Tracktion).
