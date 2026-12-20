@@ -31,6 +31,7 @@ namespace ui::nodeColours
 
         if (type == rc::rack::module)
         {
+            if (rc::modules::isHardwareModule (node.getModuleType()))  return io;   // comme les entrées / sorties fixes
             if (rc::modules::isMidiModule (node.getModuleType()))   return midiModule;
             if (node.getModuleType() == rc::modules::sampleLauncher)  return samplePad;
             return module;

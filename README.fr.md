@@ -406,10 +406,23 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     (envoi à toutes les sorties cochées). Chaque show retient les appareils qu'il a vus, dans
     l'ordre : un appareil débranché ou décoché garde sa place, sa broche est masquée et ses câbles
     reviennent avec lui.
+  - **Modules hardware** (clic droit > « Ajouter un module hardware » : Entrée audio, Sortie audio,
+    Entrée MIDI, Sortie MIDI) : des tuyaux vers / depuis l'interface et les appareils MIDI, à poser
+    n'importe où dans le rack (près de la chaîne qu'ils alimentent, par exemple). « Ports… » (ou
+    double-clic) choisit les ports montrés, une broche chacun, dans l'ordre voulu ; **doublons
+    permis** (une même entrée peut alimenter deux chaînes, une même sortie recevoir plusieurs nodes,
+    additionnées). MIDI : à partir de deux ports, une broche commune « Tous » plus une par port. Un
+    port désactivé ou débranché garde sa broche, muette, et ses câbles. Coût quasi nul : l'audio
+    passe tel quel, sans traitement (liens cachés vers les nodes fixes Entrées / Sorties audio), le MIDI lit
+    les tampons par appareil déjà remplis. Pas d'éditeur ni d'arrêt forcé pour ces modules.
   - Câbler : glisser d'une broche à l'autre (rond = audio, carré = MIDI). Clic droit sur un câble,
     ou sélection + Suppr, pour le supprimer.
   - Plugins : clic droit sur le fond ou « + Plugin » ; double-clic pour l'éditeur ; clic droit pour
     bypass, activité, renommer, supprimer. Leurs réglages sont enregistrés dans le projet.
+  - **Fenêtres des nodes** (éditeurs de plugins et de modules, « Paramètres et MIDI learn ») :
+    toujours au-dessus de la fenêtre principale (jamais cachées derrière), sans passer devant les
+    autres logiciels. Leur ordre ne change plus tout seul (clic dedans, plugin, système) : seules
+    l'ouverture et le double-clic sur la node dans le rack la mettent au premier plan (Windows).
   - **Couleur** : clic droit sur une node (ou une sélection) > « Couleur… » ; « Couleur par défaut »
     revient à celle du type (plugins violets, modules verts, **modules MIDI rouges**…). Annulable.
   - **Arrêt forcé** (clic droit sur un plugin ou un module, ou sur une sélection) : un bypass avec
@@ -477,7 +490,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     peut aussi être écartée. Toutes les valeurs sont capturées : cocher un paramètre plus tard ne
     demande pas de recapturer ;
   - un snapshot mémorise les paramètres exposés par les plugins, pas leur état interne non exposé.
-- **Modules** (clic droit dans le rack) : deux catégories, « Ajouter un module » (Level, Mixer,
+- **Modules** (clic droit dans le rack) : « Ajouter un module hardware » (voir plus haut) et deux catégories, « Ajouter un module » (Level, Mixer,
   Router, Enregistreur, Sample launcher, Macro) et « Ajouter un module MIDI » (Filter, Sequencer,
   Euclidean generator, Velocity to CC, Volume to CC, Comp ; rouges par défaut). Les modules MIDI
   d'un ancien projet qui portaient encore leur ancien nom par défaut (MIDI Filter, Séquenceur,

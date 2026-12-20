@@ -57,11 +57,13 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
   LiveLayout (layouts de la vue Live : widgets en % de l'écran, fichiers .rclayout, bibliothèque partagée).
 - `Source/Engine` : ShowEngine, ShowGraph, AudioEngine, Nodes, PluginNode, Modules,
   SequencerModules, MidiToolModules, SampleLauncher, MidiPorts (nodes Entrées / Sorties MIDI : une
-  broche par appareil), Recording, PluginScanner (hors processus), Macros, Metering.
+  broche par appareil), HardwareModules (modules hardware : ports au choix, câbles cachés vers les
+  nodes fixes, posés dans ShowEngine::syncRack), Recording, PluginScanner (hors processus), Macros, Metering.
 - `Source/UI` : Theme (palette `ui::theme::palette()`, police Inter, LookAndFeel par défaut ; `PluginLookAndFeel` pour les
   fenêtres des modules, posé par RackView::PluginWindow, fond `ui::theme::paintPanel` ; couleurs
   des vues à prendre dans la palette, pas en dur), Icons (icônes Lucide de Resources/Icons :
-  `ui::icons::set (bouton, "nom")`, dessinées par le thème ; ajouter le .svg puis reconfigurer CMake), MainComponent (onglets, menus, commandes), TimelineView, MidiEditor, RackView,
+  `ui::icons::set (bouton, "nom")`, dessinées par le thème ; ajouter le .svg puis reconfigurer CMake),
+  WindowLayering (fenêtres de nodes : au-dessus de la fenêtre principale, ordre figé sauf `ui::layering::raise`), MainComponent (onglets, menus, commandes), TimelineView, MidiEditor, RackView,
   ConsoleView, LfoView, BlueprintsView, PreferencesView, LiveView
   (rendu du layout actif), LiveWidgets (widgets, surface), LiveLayoutEditor (éditeur de layouts),
   LiveTextEditor (texte à balises et variables), éditeurs de modules

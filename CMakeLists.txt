@@ -149,6 +149,7 @@ set(RACLETTE_SOURCES
     Source/Engine/MidiToolModules.cpp
     Source/Engine/SampleLauncher.h
     Source/Engine/MidiPorts.h
+    Source/Engine/HardwareModules.h
     Source/Engine/SampleLauncher.cpp
     Source/Engine/Modules.h
     Source/Engine/Modules.cpp
@@ -161,6 +162,8 @@ set(RACLETTE_SOURCES
     Source/UI/Theme.cpp
     Source/UI/Icons.h
     Source/UI/Icons.cpp
+    Source/UI/WindowLayering.h
+    Source/UI/WindowLayering.cpp
     Source/UI/Dialogs.h
     Source/UI/MainWindow.h
     Source/UI/MainComponent.h

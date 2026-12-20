@@ -65,6 +65,10 @@ namespace rc::modules
         if (type == velocityToCc) return "Velocity to CC";
         if (type == midiComp)    return "Comp";
         if (type == sampleLauncher) return "Sample launcher";
+        if (type == hwAudioIn)   return rc::tr ("Entrée audio");
+        if (type == hwAudioOut)  return rc::tr ("Sortie audio");
+        if (type == hwMidiIn)    return rc::tr ("Entrée MIDI");
+        if (type == hwMidiOut)   return rc::tr ("Sortie MIDI");
         return type;
     }
 
@@ -82,6 +86,15 @@ namespace rc::modules
     {
         return midiModuleTypes().contains (type);
     }
+
+    juce::StringArray hardwareModuleTypes()
+    {
+        return { hwAudioIn, hwAudioOut, hwMidiIn, hwMidiOut };
+    }
+
+    bool isHardwareModule (const juce::String& type)   { return hardwareModuleTypes().contains (type); }
+    bool isHardwareInput (const juce::String& type)    { return type == hwAudioIn || type == hwMidiIn; }
+    bool isHardwareMidi (const juce::String& type)     { return type == hwMidiIn || type == hwMidiOut; }
 
     //==========================================================================
     ModuleNode::ModuleNode (ShowGraph& g, const juce::String& nodeId, const juce::String& name,

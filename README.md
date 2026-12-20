@@ -390,10 +390,23 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     the top: "All ports" (every input merged) and "All outputs" (sent to every ticked output). Each
     show remembers the devices it has seen, in order: an unplugged or unticked device keeps its
     place, its pin is hidden and its cables come back with it.
+  - **Hardware modules** (right-click > "Add a hardware module": Audio input, Audio output, MIDI
+    input, MIDI output): pipes to / from the interface and MIDI devices, to place anywhere in the
+    rack (next to the chain they feed, for instance). "Ports…" (or double-click) picks the ports
+    shown, one pin each, in the chosen order; **duplicates are allowed** (the same input can feed
+    two chains, the same output receive several nodes, summed). MIDI: with two ports or more, a
+    shared "All" pin plus one per port. A disabled or unplugged port keeps its pin, silent, and its
+    cables. Practically no cost: audio goes straight through, no processing (hidden links to the fixed
+    Audio inputs / outputs nodes), MIDI reads the per-device buffers already filled. No editor and
+    no force stop for these modules.
   - Wiring: drag from one pin to another (round = audio, square = MIDI). Right-click a cable, or
     select it + Del, to delete it.
   - Plugins: right-click the background or "+ Plugin"; double-click for the editor; right-click
     for bypass, activity, rename, delete. Their settings are saved in the project.
+  - **Node windows** (plugin and module editors, "Parameters and MIDI learn"): always above the main
+    window (never hidden behind it), without covering other applications. Their stacking order no
+    longer changes on its own (clicking inside, a plugin, the system): only opening a window or
+    double-clicking its node in the rack brings it to the front (Windows).
   - **Colour**: right-click a node (or a selection) > "Colour…"; "Default colour" goes back to the
     type's colour (purple plugins, green modules, **red MIDI modules**…). Undoable.
   - **Force stop** (right-click a plugin or a module, or a selection): a bypass that fully unloads
@@ -461,7 +474,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     Exclude all" acts on the list shown (search included); a whole node can also be left out. All
     values are captured: ticking a parameter later does not require capturing again;
   - a snapshot stores the parameters exposed by plugins, not their unexposed internal state.
-- **Modules** (right-click in the rack): two categories, "Add a module" (Level, Mixer, Router,
+- **Modules** (right-click in the rack): "Add a hardware module" (see above) and two categories, "Add a module" (Level, Mixer, Router,
   Recorder, Sample launcher, Macro) and "Add a MIDI module" (Filter, Sequencer, Euclidean
   generator, Velocity to CC, Volume to CC, Comp; red by default). MIDI modules of an older project
   that still had their old default French names take the new ones on opening.

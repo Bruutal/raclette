@@ -4,6 +4,7 @@
 
 #include "MidiLearnView.h"
 #include "Theme.h"
+#include "WindowLayering.h"
 
 /**
     Fenêtre « Paramètres et MIDI learn » d'une node du rack.
@@ -303,7 +304,11 @@ public:
         setVisible (true);
     }
 
-    ~ParametersWindow() override   { ui::commands::detachFrom (*this); }
+    ~ParametersWindow() override
+    {
+        ui::layering::detachNodeWindow (*this);
+        ui::commands::detachFrom (*this);
+    }
 
     void closeButtonPressed() override   { if (onClose != nullptr) onClose(); }
 

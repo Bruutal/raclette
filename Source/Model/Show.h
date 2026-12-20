@@ -74,6 +74,7 @@
                Macro : [keyTrigger midiTrigger triggerNumber triggerChannel]
                Enregistreur : [recorderName]   nom du dossier des prochaines sessions
                               [modMidiInputs]  nombre d'entrées MIDI (autant de sorties MIDI)
+               Modules hardware : [hwPorts]   ports montés, un par ligne (doublons permis)
                Sample launcher : [padLabel]    texte de la touche (vide : la note)
                  SAMPLE id file velocityLow velocityHigh gainDb   un sample, sa plage de vélocité
                  ACTION kind a b c d     action exécutée dans l'ordre (voir Engine/Macros.h)
@@ -656,6 +657,11 @@ namespace rc
             (stable : un appareil absent garde sa place et ses câbles). Non annulable. */
         juce::StringArray getMidiPorts() const;
         void setMidiPorts (const juce::StringArray&);
+
+        /** Modules hardware : ports montés, dans l'ordre des broches (doublons permis) ; noms des
+            canaux de l'interface (audio) ou des appareils (MIDI). Annulable. */
+        juce::StringArray getHardwarePorts() const;
+        void setHardwarePorts (const juce::StringArray&);
 
         // Sample launcher : texte de la touche et samples (plage de vélocité de chacun)
         struct SampleSlot

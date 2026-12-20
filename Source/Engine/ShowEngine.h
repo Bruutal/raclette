@@ -265,6 +265,9 @@ private:
     void syncRack();
     void syncMidiPorts();                           // appareils MIDI -> ports du show et du graphe
     std::unique_ptr<juce::AudioProcessor> createProcessor (const rc::RackNode&);
+    /** Module hardware : indice de chaque port monté (canal actif de l'interface ou port MIDI du
+        show), -1 s'il est absent. */
+    std::vector<int> resolveHardwarePorts (const rc::RackNode&);
     void removeGraphNode (const juce::String& nodeId);
     void syncNodeParameters();                      // modèle -> paramètres des nodes
     void pullParametersToModel();                   // paramètres modifiés en MIDI -> modèle

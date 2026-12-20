@@ -55,6 +55,7 @@ private:
     friend class Canvas;
 
     void openEditor (const juce::String& nodeId);
+    void openHardwarePorts (const juce::String& nodeId);   // module hardware : choix des ports
     void closeEditor (juce::String nodeId);       // par valeur : l'appelant est souvent la fenêtre détruite ici
     void closeAllEditors();
     void openParameters (const juce::String& nodeId);

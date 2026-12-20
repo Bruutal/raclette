@@ -1292,6 +1292,19 @@ namespace rc
         state.setProperty (ids::midiPorts, ports.joinIntoString ("\n"), nullptr);
     }
 
+    juce::StringArray RackNode::getHardwarePorts() const
+    {
+        juce::StringArray ports;
+        ports.addLines (state[ids::hwPorts].toString());
+        ports.removeEmptyStrings();
+        return ports;
+    }
+
+    void RackNode::setHardwarePorts (const juce::StringArray& ports)
+    {
+        state.setProperty (ids::hwPorts, ports.joinIntoString ("\n"), undo);
+    }
+
     void RackNode::setPadLabel (const juce::String& text)   { state.setProperty (ids::padLabel, text, undo); }
 
     int RackNode::getNumSamples() const

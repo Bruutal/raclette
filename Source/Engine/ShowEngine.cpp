@@ -6,6 +6,7 @@
 #include "SequencerModules.h"
 #include "SampleLauncher.h"
 #include "MidiPorts.h"
+#include "HardwareModules.h"
 #include "Metering.h"
 #include "../App/AppInfo.h"
 #include <juce_cryptography/juce_cryptography.h>   // MD5 : samples identiques
@@ -1792,8 +1793,18 @@ void ShowEngine::syncRack()
                                              + "|" + juce::String (node.getModuleMidiInputs())
                                          : juce::String();
 
-        if (node.isRemovable() && node.isForcedStop())
+        if (node.isRemovable() && node.isForcedStop() && ! modules::isHardwareModule (node.getModuleType()))
             signature << "|stop";
+
+        // Module hardware : recréé quand ses ports changent, ou (MIDI) quand un port apparaît / change de place
+        if (node.isModule() && modules::isHardwareModule (node.getModuleType()))
+        {
+            signature << "|" << node.getHardwarePorts().joinIntoString ("\n");
+
+            if (modules::isHardwareMidi (node.getModuleType()))
+                for (auto index : resolveHardwarePorts (node))
+                    signature << "|" << index;
+        }
 
         if (graphNodes.count (id) > 0 && graphSignatures[id] != signature)
         {
@@ -1917,6 +1928,37 @@ void ShowEngine::syncRack()
         }
 
         wantedConnections.push_back ({ from, to });
+    }
+
+    // Modules hardware audio : câbles cachés vers / depuis les nodes fixes Entrées / Sorties audio
+    // (canal choisi <-> broche k ; un même canal peut servir plusieurs fois).
+    for (int i = 0; i < show->getNumRackNodes(); ++i)
+    {
+        auto node = show->getRackNode (i);
+        auto moduleType = node.getModuleType();
+
+        if (! node.isModule() || (moduleType != modules::hwAudioIn && moduleType != modules::hwAudioOut))
+            continue;
+
+        auto self = graphNodes.find (node.getId());
+        auto input = moduleType == modules::hwAudioIn;
+        auto io = graphNodes.find (input ? rack::audioIn : rack::audioOut);
+
+        if (self == graphNodes.end() || io == graphNodes.end())
+            continue;
+
+        auto indices = resolveHardwarePorts (node);
+
+        for (int k = 0; k < (int) indices.size(); ++k)
+        {
+            if (indices[(size_t) k] < 0)
+                continue;   // canal désactivé ou absent : broche muette
+
+            if (input)
+                wantedConnections.push_back ({ { io->second, indices[(size_t) k] }, { self->second, k } });
+            else
+                wantedConnections.push_back ({ { self->second, k }, { io->second, indices[(size_t) k] } });
+        }
     }
 
     // Prises qui ne servent plus
@@ -2380,6 +2422,34 @@ void ShowEngine::rebuildMidiMappings (const std::set<juce::String>* onlyNodes, c
     audio.getGraph().setLfos (std::move (lfos));
 }
 
+std::vector<int> ShowEngine::resolveHardwarePorts (const RackNode& node)
+{
+    auto type = node.getModuleType();
+    juce::StringArray available;   // dans l'ordre des indices du graphe
+
+    if (modules::isHardwareMidi (type))
+    {
+        available = show->getRackNodeById (type == modules::hwMidiIn ? rack::midiIn : rack::midiOut).getMidiPorts();
+    }
+    else if (auto* device = audio.getDeviceManager().getCurrentAudioDevice())
+    {
+        // Canaux du graphe = canaux actifs de l'interface, dans l'ordre
+        auto input = type == modules::hwAudioIn;
+        auto names = input ? device->getInputChannelNames() : device->getOutputChannelNames();
+        auto active = input ? device->getActiveInputChannels() : device->getActiveOutputChannels();
+
+        for (int i = 0; i < names.size(); ++i)
+            if (active[i])
+                available.add (names[i]);
+    }
+
+    std::vector<int> indices;
+    for (auto& port : node.getHardwarePorts())
+        indices.push_back (available.indexOf (port));
+
+    return indices;
+}
+
 std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNode& node)
 {
     using IO = juce::AudioProcessorGraph::AudioGraphIOProcessor;
@@ -2408,6 +2478,24 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
             return metering::makeMetered<nodes::MidiTrackNode> (graph, node.getId(), node.getTrackId());
 
         return metering::makeMetered<nodes::TrackNode> (graph, node.getId(), node.getTrackId());
+    }
+
+    // Modules hardware : rien à décharger, pas d'arrêt forcé (voir Engine/HardwareModules.h)
+    if (node.isModule() && modules::isHardwareModule (node.getModuleType()))
+    {
+        auto moduleType = node.getModuleType();
+        auto ports = node.getHardwarePorts();
+
+        if (moduleType == modules::hwMidiIn)
+            return metering::makeMetered<modules::HardwareMidiInputNode> (graph, node.getName(), ports, resolveHardwarePorts (node));
+
+        if (moduleType == modules::hwMidiOut)
+            return std::make_unique<modules::HardwareMidiOutputNode> (graph, node.getName(), ports, resolveHardwarePorts (node));
+
+        if (moduleType == modules::hwAudioIn)
+            return metering::makeMetered<modules::HardwareAudioNode> (node.getName(), ports.size());   // câbles animés
+
+        return std::make_unique<modules::HardwareAudioNode> (node.getName(), ports.size());
     }
 
     // Arrêt forcé : le vrai plugin / module n'est pas chargé. Une remplaçante aux mêmes
@@ -2657,6 +2745,42 @@ ShowEngine::PinInfo ShowEngine::getPinInfo (const RackNode& node)
         while (names.size() < count)
             names.add (count == 2 ? (names.size() == 0 ? "L" : "R") : juce::String (names.size() + 1));
     };
+
+    // Modules hardware : une broche par port monté, côté rack seulement (l'autre côté sert aux
+    // câbles cachés vers l'interface). Renommables par numéro de broche.
+    if (node.isModule() && modules::isHardwareModule (node.getModuleType()))
+    {
+        auto moduleType = node.getModuleType();
+        auto ports = node.getHardwarePorts();
+
+        if (moduleType == modules::hwAudioIn)
+        {
+            info.numInputs = 0;
+            info.inputNames.clear();
+            info.outputNames.clear();
+        }
+        else if (moduleType == modules::hwAudioOut)
+        {
+            info.numOutputs = 0;
+            info.outputNames.clear();
+            info.inputNames.clear();
+        }
+
+        if (! modules::isHardwareMidi (moduleType))
+        {
+            auto& names = moduleType == modules::hwAudioIn ? info.outputNames : info.inputNames;
+            auto& keys  = moduleType == modules::hwAudioIn ? info.outputKeys : info.inputKeys;
+
+            for (int k = 0; k < ports.size(); ++k)
+            {
+                auto custom = node.getPinName (moduleType == modules::hwAudioOut, juce::String (k));
+                names.add (custom.isNotEmpty() ? custom : ports[k]);
+                keys.add (juce::String (k));
+            }
+        }
+
+        return info;
+    }
 
     // Modules : broches groupées par entrée / sortie (« 1 L », « 1 R », « 2 L »…).
     if (node.isModule())

@@ -13,6 +13,7 @@
 #include "Strings.h"
 #include "Theme.h"
 #include "Icons.h"
+#include "WindowLayering.h"
 #include "Dialogs.h"
 #include <optional>
 
@@ -58,11 +59,13 @@ public:
         centreWithSize (getWidth(), getHeight());
         ui::commands::attachTo (*this);   // raccourcis de jeu (si le plugin laisse passer les touches)
         setVisible (true);
-        toFront (true);
+        ui::layering::attachNodeWindow (*this, o);   // au-dessus de la fenêtre principale, ordre figé
+        ui::layering::raise (*this);
     }
 
     ~PluginWindow() override
     {
+        ui::layering::detachNodeWindow (*this);
         ui::commands::detachFrom (*this);
 
         // Prévenir le processeur avant de détruire son éditeur : sans cela, JUCE garde une
@@ -309,6 +312,213 @@ private:
     juce::Slider inputs, outputs, midiInputs;
     juce::ToggleButton stereo;
     juce::TextButton apply;
+};
+
+//==============================================================================
+// Modules hardware : ports montés (Engine/HardwareModules.h)
+//==============================================================================
+/** Ports qu'un module hardware peut monter : canaux de l'interface (même désactivés), ou
+    appareils MIDI du show et de l'ordinateur. Second tableau : actif en ce moment. */
+std::pair<juce::StringArray, juce::Array<bool>> hardwarePortChoices (ShowEngine& engine, const juce::String& type)
+{
+    juce::StringArray names;
+    juce::Array<bool> active;
+    auto add = [&] (const juce::String& name, bool on)
+    {
+        if (auto i = names.indexOf (name); i >= 0)
+            active.set (i, active[i] || on);
+        else if (name.isNotEmpty())
+        {
+            names.add (name);
+            active.add (on);
+        }
+    };
+
+    if (rc::modules::isHardwareMidi (type))
+    {
+        auto input = type == rc::modules::hwMidiIn;
+        auto& devices = engine.getAudioEngine().getDeviceManager();
+        juce::StringArray present;
+
+        if (input)
+        {
+            for (auto& d : juce::MidiInput::getAvailableDevices())
+                if (devices.isMidiInputDeviceEnabled (d.identifier))
+                    present.add (d.name);
+        }
+        else
+        {
+            present = engine.getAudioEngine().getEnabledMidiOutputs();
+        }
+
+        for (auto& name : engine.getShow().getRackNodeById (input ? rc::rack::midiIn : rc::rack::midiOut).getMidiPorts())
+            add (name, present.contains (name));
+
+        for (auto& name : present)
+            add (name, true);
+    }
+    else if (auto* device = engine.getAudioEngine().getDeviceManager().getCurrentAudioDevice())
+    {
+        auto input = type == rc::modules::hwAudioIn;
+        auto channelNames = input ? device->getInputChannelNames() : device->getOutputChannelNames();
+        auto on = input ? device->getActiveInputChannels() : device->getActiveOutputChannels();
+
+        for (int i = 0; i < channelNames.size(); ++i)
+            add (channelNames[i], on[i]);
+    }
+
+    return { names, active };
+}
+
+class HardwarePortsView : public juce::Component
+{
+public:
+    HardwarePortsView (ShowEngine& e, juce::String id) : engine (e), nodeId (std::move (id))
+    {
+        auto node = engine.getShow().getRackNodeById (nodeId);
+        type = node.getModuleType();
+        ports = node.getHardwarePorts();
+
+        auto [names, active] = hardwarePortChoices (engine, type);
+        choices = names;
+        for (auto& port : ports)
+            if (! choices.contains (port))
+            {
+                choices.add (port);   // port absent en ce moment : gardé
+                active.add (false);
+            }
+        choiceActive = active;
+
+        title.setText (ui::text ("Ports : ") + node.getName(), juce::dontSendNotification);
+        title.setFont (juce::Font (juce::FontOptions (16.0f).withStyle ("Bold")));
+        addAndMakeVisible (title);
+
+        addButton.setButtonText (ui::text ("Ajouter un port"));
+        ui::icons::set (addButton, "plus");
+        addButton.onClick = [this]
+        {
+            if (ports.size() >= maxPorts || choices.isEmpty())
+                return;
+
+            // Par défaut : le port qui suit le dernier (entrées 1, 2, 3… en quelques clics)
+            auto next = ports.isEmpty() ? 0 : (choices.indexOf (ports[ports.size() - 1]) + 1) % choices.size();
+            ports.add (choices[next]);
+            rebuildRows();
+        };
+        addAndMakeVisible (addButton);
+
+        apply.setButtonText (ui::text ("Appliquer"));
+        apply.onClick = [this]
+        {
+            if (auto n = engine.getShow().getRackNodeById (nodeId); n.isValid() && n.getHardwarePorts() != ports)
+            {
+                engine.getShow().getUndoManager().beginNewTransaction();
+                n.setHardwarePorts (ports);
+            }
+
+            if (auto* box = findParentComponentOfClass<juce::CallOutBox>())
+                box->dismiss();
+        };
+        addAndMakeVisible (apply);
+
+        note.setText (ui::text ("Une broche par port, dans cet ordre ; un même port peut servir plusieurs fois. "
+                                "Port désactivé ou débranché : broche muette, ses câbles restent."),
+                      juce::dontSendNotification);
+        note.setJustificationType (juce::Justification::topLeft);
+        note.setFont (juce::Font (juce::FontOptions (12.0f)));
+        note.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.6f));
+        addAndMakeVisible (note);
+
+        if (choices.isEmpty())
+            empty.setText (rc::modules::isHardwareMidi (type) ? ui::text ("Aucun appareil MIDI : voir l'onglet Audio / MIDI")
+                                                               : ui::text ("Aucune interface audio : voir l'onglet Audio / MIDI"),
+                           juce::dontSendNotification);
+        addAndMakeVisible (empty);
+
+        rebuildRows();
+    }
+
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (12);
+        title.setBounds (r.removeFromTop (24));
+        r.removeFromTop (8);
+
+        if (choices.isEmpty())
+            empty.setBounds (r.removeFromTop (24));
+
+        for (auto* row : rows)
+        {
+            auto line = r.removeFromTop (26);
+            r.removeFromTop (4);
+            row->number.setBounds (line.removeFromLeft (28));
+            row->remove.setBounds (line.removeFromRight (26));
+            line.removeFromRight (4);
+            row->box.setBounds (line);
+        }
+
+        r.removeFromTop (4);
+        addButton.setBounds (r.removeFromTop (26).removeFromLeft (160));
+        r.removeFromTop (8);
+
+        apply.setBounds (r.removeFromBottom (28).removeFromRight (110));
+        note.setBounds (r);
+    }
+
+private:
+    static constexpr int maxPorts = 32;
+
+    struct Row
+    {
+        juce::Label number;
+        juce::ComboBox box;
+        juce::TextButton remove;
+    };
+
+    void rebuildRows()
+    {
+        rows.clear();
+
+        for (int k = 0; k < ports.size(); ++k)
+        {
+            auto* row = rows.add (new Row());
+            row->number.setText (juce::String (k + 1), juce::dontSendNotification);
+
+            for (int i = 0; i < choices.size(); ++i)
+                row->box.addItem (choiceActive[i] ? choices[i] : choices[i] + ui::text (" (inactif)"), i + 1);
+
+            row->box.setSelectedId (choices.indexOf (ports[k]) + 1, juce::dontSendNotification);
+            row->box.onChange = [this, k, row] { ports.set (k, choices[row->box.getSelectedId() - 1]); };
+
+            ui::icons::set (row->remove, "x");
+            row->remove.setTooltip (ui::text ("Retirer"));
+            row->remove.onClick = [this, k]
+            {
+                ports.remove (k);
+                juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<HardwarePortsView> (this)]
+                {
+                    if (safe != nullptr)
+                        safe->rebuildRows();   // pas pendant le clic : le bouton serait détruit sous lui
+                });
+            };
+
+            for (auto* c : std::initializer_list<juce::Component*> { &row->number, &row->box, &row->remove })
+                addAndMakeVisible (c);
+        }
+
+        addButton.setEnabled (ports.size() < maxPorts && ! choices.isEmpty());
+        setSize (380, 210 + (choices.isEmpty() ? 24 : 0) + ports.size() * 30);
+        resized();
+    }
+
+    ShowEngine& engine;
+    const juce::String nodeId;
+    juce::String type;
+    juce::StringArray ports, choices;
+    juce::Array<bool> choiceActive;
+    juce::Label title, note, empty;
+    juce::TextButton addButton, apply;
+    juce::OwnedArray<Row> rows;
 };
 
 } // namespace
@@ -1491,6 +1701,18 @@ private:
             menu.addSeparator();
             menu.addItem (ui::text ("Supprimer"), [this, id] { deleteNodes (juce::StringArray (id)); });
         }
+        else if (node.isModule() && rc::modules::isHardwareModule (node.getModuleType()))
+        {
+            // Module hardware : pas d'éditeur ni d'arrêt forcé, seulement ses ports
+            menu.addItem (ui::text ("Ports…"), [this, id] { owner.openHardwarePorts (id); });
+            menu.addItem (ui::text ("Renommer…"), [this, id] { renameNode (id); });
+            menu.addItem (ui::text ("Couleur…"), [this, id] { ui::nodeColours::Picker::launch (engine, juce::StringArray (id)); });
+            menu.addSeparator();
+            menu.addItem (ui::text ("Enregistrer comme blueprint…"), [this] { saveSelectionAsBlueprint(); });
+            menu.addItem (ui::text ("Dupliquer"), [this] { duplicateSelection(); });
+            menu.addSeparator();
+            menu.addItem (ui::text ("Supprimer"), [this, id] { deleteNodes (juce::StringArray (id)); });
+        }
         else if (node.isModule())
         {
             menu.addItem (ui::text ("Ouvrir l'éditeur"), ! stopped, false, [this, id] { owner.openEditor (id); });
@@ -1883,18 +2105,24 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
     // catégories : audio / utilitaires, et MIDI.
     auto audioTypes = rc::modules::audioModuleTypes();
     auto midiTypes = rc::modules::midiModuleTypes();
+    auto hardwareTypes = rc::modules::hardwareModuleTypes();
     juce::StringArray moduleTypes (audioTypes);
     moduleTypes.addArray (midiTypes);
+    moduleTypes.addArray (hardwareTypes);
 
-    juce::PopupMenu modulesMenu, midiModulesMenu;
+    juce::PopupMenu modulesMenu, midiModulesMenu, hardwareMenu;
     for (int i = 0; i < audioTypes.size(); ++i)
         modulesMenu.addItem (i + 1, rc::modules::displayName (audioTypes[i]));
 
     for (int i = 0; i < midiTypes.size(); ++i)
         midiModulesMenu.addItem (audioTypes.size() + i + 1, rc::modules::displayName (midiTypes[i]));
 
+    for (int i = 0; i < hardwareTypes.size(); ++i)
+        hardwareMenu.addItem (audioTypes.size() + midiTypes.size() + i + 1, rc::modules::displayName (hardwareTypes[i]));
+
     menu.addSubMenu (ui::text ("Ajouter un module"), modulesMenu);
     menu.addSubMenu (ui::text ("Ajouter un module MIDI"), midiModulesMenu);
+    menu.addSubMenu (ui::text ("Ajouter un module hardware"), hardwareMenu);
 
     // Blueprints : section dédiée (modèles enregistrés hors du projet)
     const auto& library = blueprints->getBlueprints();
@@ -1941,7 +2169,20 @@ void RackView::showAddPluginMenu (juce::Point<float> canvasPosition, bool atMous
         {
             auto& show = engine.getShow();
             show.getUndoManager().beginNewTransaction();
-            show.addModuleNode (moduleTypes[result - 1], rc::modules::displayName (moduleTypes[result - 1]), canvasPosition);
+            auto type = moduleTypes[result - 1];
+            auto node = show.addModuleNode (type, rc::modules::displayName (type), canvasPosition);
+
+            // Module hardware : un premier port (le premier actif), puis le choix des ports
+            if (rc::modules::isHardwareModule (type))
+            {
+                auto [names, active] = hardwarePortChoices (engine, type);
+                auto first = active.indexOf (true);
+
+                if (first >= 0 || ! names.isEmpty())
+                    node.setHardwarePorts (juce::StringArray (names[juce::jmax (0, first)]));
+
+                openHardwarePorts (node.getId());
+            }
             return;
         }
 
@@ -1979,18 +2220,31 @@ void RackView::insertBlueprint (const juce::File& file, juce::Point<float> canva
     canvas->setSelection (created);   // le groupe inséré reste sélectionné : prêt à être déplacé
 }
 
+void RackView::openHardwarePorts (const juce::String& nodeId)
+{
+    auto mouse = juce::Desktop::getMousePosition();
+    juce::CallOutBox::launchAsynchronously (std::make_unique<HardwarePortsView> (engine, nodeId),
+                                            juce::Rectangle<int> (mouse.x - 4, mouse.y - 4, 8, 8), nullptr);
+}
+
 void RackView::openEditor (const juce::String& nodeId)
 {
     for (auto* w : windows)
     {
         if (w->nodeId == nodeId)
         {
-            w->toFront (true);
+            ui::layering::raise (*w);   // double-clic dans le rack : le seul « premier plan » permis
             return;
         }
     }
 
     auto node = engine.getShow().getRackNodeById (nodeId);
+
+    if (node.isModule() && rc::modules::isHardwareModule (node.getModuleType()))
+    {
+        openHardwarePorts (nodeId);   // pas d'éditeur : double-clic = ses ports
+        return;
+    }
 
     if (node.isForcedStop())
         return;   // arrêt forcé : rien à éditer tant qu'elle n'est pas réactivée
@@ -2029,12 +2283,14 @@ void RackView::openParameters (const juce::String& nodeId)
     {
         if (w->nodeId == nodeId)
         {
-            w->toFront (true);
+            ui::layering::raise (*w);   // double-clic dans le rack : le seul « premier plan » permis
             return;
         }
     }
 
-    parameterWindows.add (new ParametersWindow (engine, nodeId, [this, nodeId] { closeParameters (nodeId); }));
+    auto* window = parameterWindows.add (new ParametersWindow (engine, nodeId, [this, nodeId] { closeParameters (nodeId); }));
+    ui::layering::attachNodeWindow (*window, *this);
+    ui::layering::raise (*window);
 }
 
 void RackView::closeParameters (juce::String nodeId)   // copie, idem

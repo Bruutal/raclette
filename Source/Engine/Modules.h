@@ -21,7 +21,9 @@ namespace rc::modules
     inline const juce::String level ("level"), mixer ("mixer"), router ("router"), midiFilter ("midiFilter"),
                               recorder ("recorder"), macro ("macro"), stepSequencer ("stepSequencer"),
                               euclidean ("euclidean"), volumeToCc ("volumeToCc"), velocityToCc ("velocityToCc"),
-                              midiComp ("midiComp"), sampleLauncher ("sampleLauncher");
+                              midiComp ("midiComp"), sampleLauncher ("sampleLauncher"),
+                              // Modules hardware (Engine/HardwareModules.h, créés par ShowEngine)
+                              hwAudioIn ("hwAudioIn"), hwAudioOut ("hwAudioOut"), hwMidiIn ("hwMidiIn"), hwMidiOut ("hwMidiOut");
 
     /** Crée un module ; nullptr si le type est inconnu. midiInputs : enregistreur seulement. */
     std::unique_ptr<juce::AudioProcessor> create (ShowGraph&, const juce::String& nodeId, const juce::String& type,
@@ -35,6 +37,12 @@ namespace rc::modules
     juce::StringArray audioModuleTypes();
     juce::StringArray midiModuleTypes();
     bool isMidiModule (const juce::String& type);
+
+    /** Modules hardware : entrées / sorties de l'interface et des appareils MIDI, ports au choix. */
+    juce::StringArray hardwareModuleTypes();
+    bool isHardwareModule (const juce::String& type);
+    bool isHardwareInput (const juce::String& type);   // hwAudioIn, hwMidiIn
+    bool isHardwareMidi (const juce::String& type);    // hwMidiIn, hwMidiOut
 
     //==========================================================================
     /** Module à plusieurs sorties MIDI : la sortie normale et des sorties en plus,
