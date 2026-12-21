@@ -5,7 +5,7 @@
 Frustrated that PreSonus/Fender never added automation to Studio One's wonderful Show Page, and unhappy with the competition (too rigid, too complex or too limited), I gave in to Claude's siren song and asked it to build the software of my dreams. And since I like lending my toys, here is the Raclette project.
 
 ### Who is Raclette for?
-Live musicians who need:
+Gigging musicians who need:
 - Backing tracks
 - Audio processing with VST plugins
 - Precise automation, on a timeline à la Reaper & co.
@@ -13,8 +13,6 @@ Live musicians who need:
 - Tempo changes, time signature changes, looping / repeating sections
 - A visual, intuitive way to connect devices and processing
 - Multitrack recording of a performance
-
-*(Screenshots of the French interface; English ones are coming.)*
 
 ![The rack: plugins, modules and cables](docs/images/fr/rack.png)
 
