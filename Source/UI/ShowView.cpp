@@ -96,18 +96,66 @@ public:
             start += show.getSetlistSong (i).getLengthInSeconds();
 
         auto textColour = view.findColour (juce::ListBox::textColourId);
-        auto loops = song.getEndAction() == EndAction::loop;
+        auto font = juce::Font (juce::FontOptions (15.0f));
+        g.setFont (font);
 
-        g.setFont (juce::Font (juce::FontOptions (15.0f)));
-        g.setColour (textColour);
-        g.drawText (juce::String (row + 1) + ".   " + song.getName() + (loops ? ui::text ("   ↻") : juce::String()),
-                    12, 0, w - 140, h, juce::Justification::centredLeft, true);
-
-        g.setColour (textColour.withAlpha (0.85f));
-        g.drawText (formatDuration (song.getLengthInSeconds()), w - 128, 0, 56, h, juce::Justification::centredRight);
+        // De droite à gauche : heure de passage, durée, action de fin, tempo, snapshot de début
+        auto right = w - 8;
 
         g.setColour (textColour.withAlpha (0.45f));
-        g.drawText (ui::text ("à ") + formatDuration (start), w - 68, 0, 60, h, juce::Justification::centredRight);
+        g.drawText (ui::text ("à ") + formatDuration (start), right - 60, 0, 60, h, juce::Justification::centredRight);
+        right -= 60 + 4;
+
+        g.setColour (textColour.withAlpha (0.85f));
+        g.drawText (formatDuration (song.getLengthInSeconds()), right - 56, 0, 56, h, juce::Justification::centredRight);
+        right -= 56 + 10;
+
+        auto endAction = song.getEndAction();
+        auto icon = endAction == EndAction::loop     ? "refresh-cw"
+                  : endAction == EndAction::nextSong ? "arrow-right"
+                                                     : "square";
+        auto iconSize = 14.0f;
+        ui::icons::draw (g, icon, { (float) right - iconSize, (h - iconSize) * 0.5f, iconSize, iconSize },
+                         textColour.withAlpha (0.7f));
+        right -= (int) iconSize + 12;
+
+        auto measure = [&font] (const juce::String& s)
+        {
+            return juce::roundToInt (std::ceil (juce::GlyphArrangement::getStringWidth (font, s))) + 2;
+        };
+
+        auto nameLeft = 12;
+        auto minNameWidth = 80;
+
+        auto tempo = juce::String (song.getTempo(), song.getTempo() == std::floor (song.getTempo()) ? 0 : 1) + " BPM";
+        auto tempoWidth = measure (tempo);
+
+        if (right - tempoWidth - nameLeft >= minNameWidth)
+        {
+            g.setColour (textColour.withAlpha (0.6f));
+            g.drawText (tempo, right - tempoWidth, 0, tempoWidth, h, juce::Justification::centredRight);
+            right -= tempoWidth + 12;
+        }
+
+        if (auto index = show.indexOfSnapshot (song.getSnapshotId()); index >= 0)
+        {
+            auto name = show.getSnapshot (index).getName();
+            auto nameWidth = juce::jmin (140, measure (name));
+            auto iconWidth = (int) iconSize + 4;
+
+            if (right - nameWidth - iconWidth - nameLeft >= minNameWidth)
+            {
+                g.setColour (textColour.withAlpha (0.6f));
+                g.drawText (name, right - nameWidth, 0, nameWidth, h, juce::Justification::centredRight, true);
+                ui::icons::draw (g, "camera", { (float) (right - nameWidth - iconWidth), (h - iconSize) * 0.5f, iconSize, iconSize },
+                                 textColour.withAlpha (0.6f));
+                right -= nameWidth + iconWidth + 12;
+            }
+        }
+
+        g.setColour (textColour);
+        g.drawText (juce::String (row + 1) + ".   " + song.getName(),
+                    nameLeft, 0, right - nameLeft, h, juce::Justification::centredLeft, true);
     }
 
     void selectedRowsChanged (int row) override

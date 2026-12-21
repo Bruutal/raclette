@@ -166,6 +166,9 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     a song can appear in several setlists;
   - **durations**: length of each song, start time from the beginning of the set,
     total length (a looping song counts as one pass);
+  - each setlist row also shows the starting snapshot (camera icon), the tempo and the end
+    action (square: stop, arrow: next, circular arrows: loop); in a narrow list, the snapshot
+    then the tempo are hidden to leave room for the title;
   - songs (tempo, time signature, length, end action: stop / next / loop),
     parts with their own tempo and time signature, gradual tempo (accelerando / ritardando);
   - **loops**: a song (end action "Loop") or a part ("Loop the part", from its start to the next

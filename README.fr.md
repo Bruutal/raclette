@@ -169,6 +169,9 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
     une chanson peut figurer dans plusieurs setlists ;
   - **durées** : durée de chaque chanson, heure de passage depuis le début du set,
     durée totale (une chanson en boucle compte pour un passage) ;
+  - chaque ligne de la setlist montre aussi le snapshot de début (icône appareil photo), le tempo
+    et l'action de fin (carré : stop, flèche : suivante, flèches circulaires : boucle) ; sur une
+    liste étroite, snapshot puis tempo s'effacent pour laisser la place au titre ;
   - chansons (tempo, signature, longueur, action de fin : stop / suivante / boucle),
     parties avec tempo et signature propres, tempo progressif (accelerando / ritardando) ;
   - **boucles** : une chanson (action de fin « Boucle ») ou une partie (« Boucler la partie »,
