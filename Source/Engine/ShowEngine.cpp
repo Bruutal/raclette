@@ -18,6 +18,7 @@ namespace
 {
     constexpr juce::uint32 retireDelayMs = 3000;   // bien plus que la durée d'un bloc audio
     constexpr double streamBufferSeconds = 3.0;
+    constexpr double preloadSeconds = 1.5;   // gardées en mémoire à chaque point de saut d'un événement audio
 
     float dbToGain (double db)   { return juce::Decibels::decibelsToGain ((float) db, -60.0f); }
 }
@@ -74,8 +75,114 @@ bool ShowEngine::loadShow (const juce::File& file)
         return false;
 
     // Les fichiers des versions précédentes contiennent aussi l'état Tracktion : il est ignoré.
-    attach (std::make_unique<Show> (showState.createCopy()), file);
+    auto state = showState.createCopy();
+    resolveMediaPaths (state, file);
+    attach (std::make_unique<Show> (state), file);
     return true;
+}
+
+//==============================================================================
+// Chemins des médias : relatifs dans le fichier, absolus en mémoire
+//==============================================================================
+namespace
+{
+    const juce::Identifier* mediaProperties()
+    {
+        static const juce::Identifier properties[] = { ids::file, ids::accentFile, ids::beatFile, {} };
+        return properties;
+    }
+
+    /** Absolu sur n'importe quel système (« C:\… », « \\serveur… », « /Users/… »). */
+    bool looksAbsolute (const juce::String& path)
+    {
+        return path.startsWithChar ('/') || path.startsWithChar ('\\') || (path.length() >= 2 && path[1] == ':');
+    }
+
+    juce::String fileNameOf (const juce::String& path)
+    {
+        return path.fromLastOccurrenceOf ("/", false, false).fromLastOccurrenceOf ("\\", false, false);
+    }
+}
+
+void ShowEngine::makeMediaPathsRelative (juce::ValueTree tree, const juce::File& showFolder)
+{
+    for (auto* id = mediaProperties(); ! id->isNull(); ++id)
+    {
+        auto path = tree[*id].toString();
+
+        if (path.isEmpty() || ! juce::File::isAbsolutePath (path))
+            continue;
+
+        // Toujours avec « / » : le même fichier se lit sur PC et sur Mac.
+        auto relative = juce::File (path).getRelativePathFrom (showFolder);
+        if (! juce::File::isAbsolutePath (relative))   // autre disque : impossible, reste absolu
+            tree.setProperty (*id, relative.replaceCharacter ('\\', '/'), nullptr);
+    }
+
+    for (auto child : tree)
+        makeMediaPathsRelative (child, showFolder);
+}
+
+void ShowEngine::resolveMediaPaths (juce::ValueTree tree, const juce::File& showFile)
+{
+    auto folder = showFile.getParentDirectory();
+    auto name = showFile.getFileNameWithoutExtension();
+
+    for (auto* id = mediaProperties(); ! id->isNull(); ++id)
+    {
+        auto path = tree[*id].toString();
+        if (path.isEmpty())
+            continue;
+
+        if (! looksAbsolute (path))
+        {
+            tree.setProperty (*id, folder.getChildFile (path.replaceCharacter ('\\', '/')).getFullPathName(), nullptr);
+            continue;
+        }
+
+        if (juce::File::isAbsolutePath (path) && juce::File (path).existsAsFile())
+            continue;
+
+        // Ancien show (chemin absolu) ouvert sur une autre machine : on cherche le fichier, par
+        // son nom, dans les dossiers du show.
+        auto fileName = fileNameOf (path);
+
+        for (auto& candidate : { getMediaFolder (showFile), showFile.getSiblingFile (name + " - Samples"),
+                                 showFile.getSiblingFile (name + " - Enregistrements"), folder })
+        {
+            if (auto found = candidate.getChildFile (fileName); found.existsAsFile())
+            {
+                tree.setProperty (*id, found.getFullPathName(), nullptr);
+                break;
+            }
+        }
+    }
+
+    for (auto child : tree)
+        resolveMediaPaths (child, showFile);
+}
+
+void ShowEngine::copyTimelineMediaFor (const juce::File& newShowFile)
+{
+    auto showFolder = newShowFile.getParentDirectory();
+    auto mediaFolder = getMediaFolder (newShowFile);
+
+    for (int s = 0; s < show->getNumSongs(); ++s)
+    {
+        auto song = show->getSong (s);
+
+        for (int e = 0; e < song.getNumEvents(); ++e)
+        {
+            auto event = song.getEvent (e);
+            auto file = event.getFile();
+
+            if (file == juce::File() || file.isAChildOf (showFolder) || ! file.existsAsFile())
+                continue;
+
+            if (auto copy = copyIntoFolder (file, mediaFolder); copy != juce::File())
+                event.state.setProperty (ids::file, copy.getFullPathName(), nullptr);   // pas d'annulation : chemin technique
+        }
+    }
 }
 
 bool ShowEngine::saveShow (const juce::File& file)
@@ -85,9 +192,15 @@ bool ShowEngine::saveShow (const juce::File& file)
         if (auto node = show->getRackNode (i); node.hasSavedState())
             capturePluginState (node.getId());
 
+    // Audio de la timeline hors du dossier du show : copié à côté de lui (show autonome).
+    copyTimelineMediaFor (file);
+
+    auto state = show->getState().createCopy();
+    makeMediaPathsRelative (state, file.getParentDirectory());
+
     juce::ValueTree root (ids::RACLETTE);
     root.setProperty (ids::version, 2, nullptr);
-    root.appendChild (show->getState().createCopy(), nullptr);
+    root.appendChild (state, nullptr);
 
     auto xml = root.createXml();
     if (xml == nullptr || ! xml->writeTo (file))
@@ -104,7 +217,7 @@ juce::String ShowEngine::collectMedia()
         return rc::tr ("Enregistrez d'abord le projet : les médias sont rassemblés à côté de son fichier.");
 
     auto projectFolder = showFile.getParentDirectory();
-    auto mediaFolder = showFile.getSiblingFile (showFile.getFileNameWithoutExtension() + juce::String::fromUTF8 (" - Médias"));
+    auto mediaFolder = getMediaFolder (showFile);
 
     int copied = 0, alreadyInside = 0;
     juce::StringArray missing, failed;
@@ -279,6 +392,30 @@ void ShowEngine::compile()
         }
     }
 
+    // Parties en boucle d'une chanson : de leur début au début de la suivante (ou à la fin).
+    auto partLoopsOf = [] (const Song& song, double lengthSeconds)
+    {
+        std::vector<transport::PartLoop> loops;
+        auto timeline = song.getTimeline();
+
+        for (int p = 0; p < song.getNumParts(); ++p)
+        {
+            auto part = song.getPart (p);
+            if (! part.isLoop())
+                continue;
+
+            auto start = song.beatToSeconds (timeline.barToBeat (part.getBar()));
+            auto end = p + 1 < song.getNumParts() ? song.beatToSeconds (timeline.barToBeat (song.getPart (p + 1).getBar()))
+                                                  : lengthSeconds;
+            end = juce::jmin (end, lengthSeconds);
+
+            if (end - start > 1.0e-3)
+                loops.push_back ({ p, start, end });
+        }
+
+        return loops;
+    };
+
     // --- Chansons -----------------------------------------------------------------
     std::map<juce::String, int> songIndexById;
 
@@ -291,6 +428,8 @@ void ShowEngine::compile()
         compiledSong.timeline      = song.getTimeline();
         compiledSong.lengthSeconds = song.getLengthInSeconds();
         compiledSong.eventsByTrack.resize (result->tracks.size());
+
+        auto songLoops = partLoopsOf (song, compiledSong.lengthSeconds);
 
         // Points de rappel de snapshot : début de chanson, puis débuts de parties.
         if (auto index = show->indexOfSnapshot (song.getSnapshotId()); index >= 0)
@@ -333,7 +472,16 @@ void ShowEngine::compile()
             if (length <= AudioEvent::minLength)
                 continue;
 
-            auto stream = getStream (event);
+            // Points où la lecture peut sauter dans l'événement : son début (lancement,
+            // boucle de chanson) et le début des parties en boucle qu'il couvre.
+            // Ces passages sont gardés en mémoire : aucun silence le temps que le disque suive.
+            std::vector<double> jumpPoints { 0.0 };
+
+            for (auto& loop : songLoops)
+                if (loop.start > start + 1.0e-3 && loop.start < start + length)
+                    jumpPoints.push_back (loop.start - start);
+
+            auto stream = getStream (event, jumpPoints);
             if (stream == nullptr)
                 continue;   // fichier manquant ou illisible : signalé dans la timeline
 
@@ -353,30 +501,6 @@ void ShowEngine::compile()
     // de la bibliothèque : on peut ainsi écouter une chanson hors setlist.
     auto numEntries = show->getSetlistSize();
     juce::StringArray entrySongIds;
-
-    // Parties en boucle d'une chanson : de leur début au début de la suivante (ou à la fin).
-    auto partLoopsOf = [] (const Song& song, double lengthSeconds)
-    {
-        std::vector<transport::PartLoop> loops;
-        auto timeline = song.getTimeline();
-
-        for (int p = 0; p < song.getNumParts(); ++p)
-        {
-            auto part = song.getPart (p);
-            if (! part.isLoop())
-                continue;
-
-            auto start = song.beatToSeconds (timeline.barToBeat (part.getBar()));
-            auto end = p + 1 < song.getNumParts() ? song.beatToSeconds (timeline.barToBeat (song.getPart (p + 1).getBar()))
-                                                  : lengthSeconds;
-            end = juce::jmin (end, lengthSeconds);
-
-            if (end - start > 1.0e-3)
-                loops.push_back ({ p, start, end });
-        }
-
-        return loops;
-    };
 
     for (int e = 0; e < numEntries; ++e)
     {
@@ -1630,14 +1754,18 @@ void ShowEngine::sendMidiPreview (const juce::String& trackId, const juce::MidiM
         node->sendPreview (message);
 }
 
-std::shared_ptr<playback::EventStream> ShowEngine::getStream (const AudioEvent& event)
+std::shared_ptr<playback::EventStream> ShowEngine::getStream (const AudioEvent& event,
+                                                             const std::vector<double>& jumpPoints)
 {
     auto file = event.getFile();
     if (! file.existsAsFile())
         return {};
 
-    // Même événement, même fichier, même début : on garde le lecteur (et sa position).
+    // Même événement, même fichier, même début, mêmes points de saut : on garde le lecteur.
     auto key = event.getId() + "|" + file.getFullPathName() + "|" + juce::String (event.getOffset(), 6);
+
+    for (auto point : jumpPoints)
+        key << "|" << juce::String (point, 4);
     usedStreamKeys.insert (key);
 
     if (auto it = streams.find (key); it != streams.end())
@@ -1649,7 +1777,8 @@ std::shared_ptr<playback::EventStream> ShowEngine::getStream (const AudioEvent& 
 
     auto offsetSamples = (juce::int64) (event.getOffset() * reader->sampleRate);
     auto stream = std::make_shared<playback::EventStream> (std::move (reader), offsetSamples,
-                                                           audio.getDiskThread(), streamBufferSeconds);
+                                                           audio.getDiskThread(), streamBufferSeconds,
+                                                           jumpPoints, preloadSeconds);
     streams[key] = stream;
     return stream;
 }
@@ -2142,10 +2271,30 @@ bool ShowEngine::isAudioFile (const juce::File& file)
 
 juce::File ShowEngine::importSample (const juce::File& source)
 {
-    if (! source.existsAsFile())
+    return copyIntoFolder (source, getSamplesFolder());
+}
+
+juce::File ShowEngine::getMediaFolder (const juce::File& forShow)
+{
+    if (forShow == juce::File())
         return {};
 
-    auto folder = getSamplesFolder();
+    return forShow.getSiblingFile (forShow.getFileNameWithoutExtension() + juce::String::fromUTF8 (" - Médias"));
+}
+
+juce::File ShowEngine::importMedia (const juce::File& source)
+{
+    if (showFile == juce::File())
+        return source;   // show jamais enregistré : la copie se fera au premier enregistrement
+
+    auto copy = copyIntoFolder (source, getMediaFolder (showFile));
+    return copy != juce::File() ? copy : source;
+}
+
+juce::File ShowEngine::copyIntoFolder (const juce::File& source, const juce::File& folder)
+{
+    if (! source.existsAsFile())
+        return {};
 
     if (source.isAChildOf (folder))
         return source;   // déjà dans le dossier

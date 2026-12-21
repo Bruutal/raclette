@@ -514,7 +514,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   | Blueprints | `<data>/Blueprints` | yes (copying the existing ones is offered) |
   | Live layouts (`.rclayout`) | `<data>/Layouts` | yes |
   | Samples (Sample launcher) | `<show> - Samples`, next to the show; show not saved yet: `Documents/<name>/Samples` | yes: next to the show or a fixed folder |
-  | Collected media | `<show> - Médias`, next to the show | no |
+  | Timeline audio (copied on import) and collected media | `<show> - Médias`, next to the show; show not saved yet: copied at the first save | no |
   | Settings, scanned plugins, shortcuts | `<data>` = `%APPDATA%\<name>` (Windows), `~/Library/Application Support/<name>` (macOS) | no |
 
   `<name>` is the application's name (APP_NAME). A folder chosen on a missing drive is ignored
@@ -587,9 +587,10 @@ connections). Plugins are instantiated only once, when the project opens or when
 and kept as long as their node exists. Their state is copied into the model when saving and before
 they are deleted (undo restores them with their settings).
 
-**Audio playback**: each event is streamed by a disk thread, from its start (instant start), with
-sample-rate conversion. A jump into the middle of an event can produce a few milliseconds of
-silence while the disk catches up.
+**Audio playback**: each event is streamed by a disk thread, with sample-rate conversion. Its start
+and the start of every looping part it covers are kept in memory (1.5 s): starting and looping back
+are instant, with no gap. Any other jump into the middle of an event (click in the timeline) can
+produce a few milliseconds of silence while the disk catches up.
 
 ## Known issues
 
@@ -606,8 +607,13 @@ silence while the disk catches up.
 - **Out-of-process** plugin scan: each file is checked by a copy of the application started
   without a window. A plugin that crashes it, or blocks it for more than a minute, is blacklisted;
   the application carries on. (Visual Studio's debugger may report these copies: that's normal.)
-- Audio files are referenced by absolute path: "File > Collect media…" copies those outside the
-  project folder into "<project> - Médias" (undoable).
+- Audio files dropped or imported in the timeline are copied into "<show> - Médias" (an identical
+  file already there is reused). Media paths (timeline audio, samples, click sounds) are saved
+  **relative to the show**, with "/": copy the show's folder to another machine (PC <-> Mac) and
+  everything is found again. Older shows (absolute paths) look for missing files by name in the
+  show's folders ("- Médias", "- Samples", "- Enregistrements"); save them once to make them
+  portable. "Save as" elsewhere copies the timeline audio next to the new show. "File > Collect
+  media…" still copies the samples and click sounds kept outside the show's folder (undoable).
 - MIDI tracks: a clip can only be shortened from its end (the start moves with the clip). Notes
   beyond the end of the clip are kept (greyed out) but not played.
 - Recording: WAV files are limited to 4 GB (about 8 h in mono at 48 kHz). If the disk can't keep

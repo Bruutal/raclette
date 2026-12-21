@@ -22,21 +22,39 @@ namespace rc::playback
     //==========================================================================
     /** Lecture en streaming d'un événement audio, avec conversion de fréquence.
 
-        Le fichier est lu par un thread disque (BufferingAudioReader) à partir du
-        début de l'événement : le démarrage d'une chanson est donc immédiat.
-        Un saut au milieu d'un événement peut produire quelques millisecondes de
-        silence, le temps que le disque rattrape. */
+        Le fichier est lu par un thread disque (BufferingAudioReader). Les points où
+        la lecture peut sauter (début de l'événement, début d'une partie en boucle)
+        sont gardés en mémoire sur quelques secondes : lancement et rebouclage sont
+        immédiats, le disque a le temps de reprendre la suite. Un autre saut au milieu
+        d'un événement peut produire quelques millisecondes de silence. */
     class EventStream
     {
     public:
         EventStream (std::unique_ptr<juce::AudioFormatReader> source, juce::int64 offsetSamples,
-                     juce::TimeSliceThread& diskThread, double secondsToBuffer)
+                     juce::TimeSliceThread& diskThread, double secondsToBuffer,
+                     const std::vector<double>& jumpPoints = {}, double preloadSeconds = 0.0)
         {
             fileRate = source->sampleRate;
             numFileChannels = (int) source->numChannels;
 
             auto length = juce::jmax ((juce::int64) 0, source->lengthInSamples - offsetSamples);
             auto* subsection = new juce::AudioSubsectionReader (source.release(), offsetSamples, length, true);
+
+            // Passages gardés en mémoire (lus ici, avant que le thread disque ne s'en serve)
+            for (auto point : jumpPoints)
+            {
+                auto start = (juce::int64) (point * fileRate);
+                auto count = (int) juce::jmin ((juce::int64) (preloadSeconds * fileRate), length - start);
+
+                if (start < 0 || count <= 0)
+                    continue;
+
+                Preloaded p;
+                p.range = { start, start + count };
+                p.buffer.setSize (2, count);
+                subsection->read (&p.buffer, 0, count, start, true, true);
+                preloaded.push_back (std::move (p));
+            }
 
             reader = std::make_unique<juce::BufferingAudioReader> (subsection, diskThread,
                                                                    (int) (secondsToBuffer * fileRate));
@@ -78,7 +96,7 @@ namespace rc::playback
                 auto chunk  = juce::jmin (n - done, maxOutPerChunk);
                 auto needed = juce::jmin (scratchSize, (int) std::ceil (chunk * ratio) + 8);
 
-                reader->read (&inputScratch, 0, needed, readPosition, true, true);
+                readSource (needed);
 
                 if (numFileChannels == 1)   // fichier mono : même signal à gauche et à droite
                     inputScratch.copyFrom (1, 0, inputScratch, 0, 0, needed);
@@ -106,6 +124,60 @@ namespace rc::playback
 
     private:
         static constexpr int scratchSize = 16384;
+
+        struct Preloaded
+        {
+            juce::Range<juce::int64> range;     // échantillons du fichier, depuis le début de l'événement
+            juce::AudioBuffer<float> buffer;    // deux canaux, comme inputScratch
+        };
+
+        /** Lit `needed` échantillons à partir de readPosition dans inputScratch :
+            depuis la mémoire si possible, sinon depuis le thread disque. */
+        void readSource (int needed)
+        {
+            auto pos = readPosition;
+            int done = 0;
+
+            while (done < needed)
+            {
+                const Preloaded* hit = nullptr;
+
+                for (auto& p : preloaded)
+                    if (p.range.contains (pos))
+                        hit = &p;
+
+                if (hit != nullptr)
+                {
+                    auto count = (int) juce::jmin ((juce::int64) (needed - done), hit->range.getEnd() - pos);
+                    auto from = (int) (pos - hit->range.getStart());
+
+                    for (int ch = 0; ch < 2; ++ch)
+                        inputScratch.copyFrom (ch, done, hit->buffer, ch, from, count);
+
+                    // Le disque prépare la suite du passage en mémoire.
+                    reader->read (&touchScratch, 0, 1, hit->range.getEnd(), true, true);
+
+                    done += count;
+                    pos += count;
+                    continue;
+                }
+
+                // Depuis le disque, jusqu'au prochain passage en mémoire
+                auto end = pos + (needed - done);
+
+                for (auto& p : preloaded)
+                    if (p.range.getStart() > pos)
+                        end = juce::jmin (end, p.range.getStart());
+
+                auto count = (int) (end - pos);
+                reader->read (&inputScratch, done, count, pos, true, true);
+                done += count;
+                pos += count;
+            }
+        }
+
+        std::vector<Preloaded> preloaded;
+        juce::AudioBuffer<float> touchScratch { 2, 1 };
 
         std::unique_ptr<juce::BufferingAudioReader> reader;
         double fileRate = 0.0;

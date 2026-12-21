@@ -237,6 +237,15 @@ public:
         sinon une copie « nom_002 », « nom_003 »… Vide si la copie est impossible. */
     juce::File importSample (const juce::File& source);
 
+    // --- Médias de la timeline ----------------------------------------------------------
+    /** « <show> - Médias », à côté du fichier show (vide si le show n'a pas de fichier). */
+    static juce::File getMediaFolder (const juce::File& showFile);
+
+    /** Fichier audio déposé dans la timeline : copié dans le dossier des médias (sans doublon,
+        comme les samples) ; renvoie le fichier à utiliser. Show jamais enregistré : l'original,
+        copié au premier enregistrement. */
+    juce::File importMedia (const juce::File& source);
+
     /** Fichier audio lisible (WAV, MP3, AIFF, FLAC…) ? */
     bool isAudioFile (const juce::File&);
 
@@ -260,6 +269,18 @@ public:
     void removeNodeRemovedCallback (void* owner)    { nodeRemovedCallbacks.erase (owner); }
 
 private:
+    /** Copie sans doublon (voir importSample) ; vide si impossible. */
+    static juce::File copyIntoFolder (const juce::File& source, const juce::File& folder);
+
+    /** Chemins des médias (clips audio, samples, sons du clic) : relatifs au dossier du show
+        dans le fichier (portables PC <-> Mac), absolus en mémoire. */
+    static void makeMediaPathsRelative (juce::ValueTree tree, const juce::File& showFolder);
+    static void resolveMediaPaths (juce::ValueTree tree, const juce::File& showFile);
+
+    /** Avant d'enregistrer : copie dans « <show> - Médias » l'audio de la timeline qui est hors
+        du dossier du show (import avant le premier enregistrement, « Enregistrer sous » ailleurs). */
+    void copyTimelineMediaFor (const juce::File& newShowFile);
+
     void attach (std::unique_ptr<rc::Show>, const juce::File&);
     void compile();
     void syncRack();
@@ -355,7 +376,7 @@ private:
     void updateConsoleChannelMap();   // canaux activés de l'interface -> console
     void compileMidiClips (const rc::Song&, rc::playback::CompiledSong&, const rc::playback::CompiledShow&,
                            const std::map<juce::String, int>& trackIndexById);
-    std::shared_ptr<rc::playback::EventStream> getStream (const rc::AudioEvent&);
+    std::shared_ptr<rc::playback::EventStream> getStream (const rc::AudioEvent&, const std::vector<double>& jumpPoints);
     std::shared_ptr<const rc::playback::ClickSample> getClickSample (const juce::String& path, bool accent);
 
     // ValueTree::Listener : une modification du rack ne resynchronise que le graphe ;

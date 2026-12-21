@@ -2539,7 +2539,9 @@ void TimelineView::addFiles (const juce::StringArray& paths, double startBeat, j
         auto trackId = onExistingTrack ? targetTrackId
                                        : show().addTrack (currentSong(), file.getFileNameWithoutExtension()).getId();
 
-        auto event = song.addAudioEvent (trackId, file, onExistingTrack ? position : startBeat, length);
+        // Copie dans « <show> - Médias » : le show reste autonome et portable (chemins relatifs)
+        auto media = engine.importMedia (file);
+        auto event = song.addAudioEvent (trackId, media, onExistingTrack ? position : startBeat, length);
         selectedEventId = event.getId();
         selectedTrackId = trackId;
 

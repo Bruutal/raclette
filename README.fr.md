@@ -534,7 +534,7 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   | Blueprints | `<données>/Blueprints` | oui (copie proposée des existants) |
   | Layouts Live (`.rclayout`) | `<données>/Layouts` | oui |
   | Samples (Sample launcher) | `<show> - Samples`, à côté du show ; show pas encore enregistré : `Documents/<nom>/Samples` | oui : à côté du show ou dossier fixe |
-  | Médias rassemblés | `<show> - Médias`, à côté du show | non |
+  | Audio de la timeline (copié à l'import) et médias rassemblés | `<show> - Médias`, à côté du show ; show pas encore enregistré : copié au premier enregistrement | non |
   | Réglages, plugins scannés, raccourcis | `<données>` = `%APPDATA%\<nom>` (Windows), `~/Library/Application Support/<nom>` (macOS) | non |
 
   `<nom>` est le nom de l'application (APP_NAME). Un dossier choisi sur un disque absent est
@@ -608,9 +608,11 @@ sans intervention de l'interface.
 projet ou à leur ajout, et conservés tant que leur node existe. Leur état est recopié dans le
 modèle à l'enregistrement et avant leur suppression (l'annulation les restaure avec leurs réglages).
 
-**Lecture audio** : chaque événement est lu en streaming par un thread disque, à partir de son début
-(démarrage instantané), avec conversion de fréquence d'échantillonnage. Un saut au milieu d'un
-événement peut produire quelques millisecondes de silence le temps que le disque rattrape.
+**Lecture audio** : chaque événement est lu en streaming par un thread disque, avec conversion de
+fréquence d'échantillonnage. Son début et le début de chaque partie en boucle qu'il couvre sont gardés
+en mémoire (1,5 s) : lancement et rebouclage sont instantanés, sans silence. Un autre saut au milieu
+d'un événement (clic dans la timeline) peut produire quelques millisecondes de silence le temps que le
+disque rattrape.
 
 ## Points connus
 
@@ -629,8 +631,15 @@ modèle à l'enregistrement et avant leur suppression (l'annulation les restaure
   lancée sans fenêtre. Un plugin qui la fait planter, ou qui la bloque plus d'une minute, est mis
   sur liste noire ; l'application continue. (Le débogueur de Visual Studio peut signaler ces
   copies : c'est normal.)
-- Les fichiers audio sont référencés par chemin absolu : « Fichier > Rassembler les médias… »
-  copie ceux qui sont hors du dossier du projet dans « <projet> - Médias » (annulable).
+- Les fichiers audio déposés ou importés dans la timeline sont copiés dans « <show> - Médias » (un
+  fichier identique déjà présent est réutilisé). Les chemins des médias (audio de la timeline,
+  samples, sons du clic) sont enregistrés **relatifs au show**, avec des « / » : copier le dossier
+  du show sur une autre machine (PC <-> Mac) suffit pour tout retrouver. Les anciens shows (chemins
+  absolus) cherchent les fichiers manquants par leur nom dans les dossiers du show (« - Médias »,
+  « - Samples », « - Enregistrements ») ; les enregistrer une fois les rend portables.
+  « Enregistrer sous » ailleurs copie l'audio de la timeline à côté du nouveau show. « Fichier >
+  Rassembler les médias… » copie toujours les samples et sons du clic restés hors du dossier du
+  show (annulable).
 - Pistes MIDI : un clip ne se raccourcit que par la fin (le début se déplace avec le clip). Les
   notes au-delà de la fin du clip sont conservées (grisées) mais non jouées.
 - Enregistrement : fichiers WAV limités à 4 Go (environ 8 h en mono 48 kHz). Si le disque ne
