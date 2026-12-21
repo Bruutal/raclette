@@ -117,6 +117,7 @@ private:
     void paintWaveform (juce::Graphics&, const rc::Song&, const rc::AudioEvent&, juce::Rectangle<float>);
     void paintPlayhead (juce::Graphics&);
     juce::AudioThumbnail* getThumbnail (const juce::File&);
+    bool isMissing (const juce::File&);   // fichier absent (mémorisé : pas d'accès disque à chaque image)
     double getFileLength (const juce::File&);
 
     // --- Actions -------------------------------------------------------------
@@ -233,6 +234,8 @@ private:
     juce::AudioThumbnailCache thumbnailCache { 64 };
     std::map<juce::String, std::unique_ptr<juce::AudioThumbnail>> thumbnails;
     std::map<juce::String, double> fileLengths;
+    std::map<juce::String, bool> missingFiles;   // revérifiés toutes les 2 s
+    int missingCheckTicks = 0;
 
     // Composants
     juce::Label        songLabel, hintLabel;

@@ -53,6 +53,12 @@ namespace live
         /** Vue Live : vrai ; aperçu de l'éditeur : faux (la souris sert à déplacer les widgets). */
         virtual void setInteractive (bool)   {}
 
+        /** Résumé de ce que le widget affiche à cette image : il n'est redessiné que si ce résumé
+            change (à l'arrêt, plus rien n'est redessiné). Vide (par défaut) : à chaque image. */
+        virtual juce::String frameKey()   { return {}; }
+
+        juce::String lastFrameKey;   // tenu par la surface
+
         const juce::ValueTree state;
 
         /** Pixels par point (hauteur de l'écran / 1080), réglé par le cadre. */
@@ -81,6 +87,12 @@ namespace live
 
         TextWidget (juce::ValueTree s, Context& c, std::function<Content (const Context&)> f)
             : Widget (std::move (s), c), compute (std::move (f)) {}
+
+        juce::String frameKey() override
+        {
+            auto content = compute (context);
+            return "t" + juce::String::toHexString ((juce::int64) content.colour.getARGB()) + (content.own ? "o" : "-") + content.text;
+        }
 
         void paint (juce::Graphics& g) override
         {
@@ -114,6 +126,13 @@ namespace live
     public:
         using Widget::Widget;
 
+        juce::String frameKey() override
+        {
+            auto& info = context.info;
+            return "p" + juce::String ((int) context.song.isValid()) + "/" + juce::String (info.numerator)
+                       + "/" + juce::String (info.isPlaying ? (int) info.beat : -1);
+        }
+
         void paint (juce::Graphics& g) override
         {
             auto& info = context.info;
@@ -146,6 +165,13 @@ namespace live
     {
     public:
         using Widget::Widget;
+
+        juce::String frameKey() override   // défile pendant la lecture, immobile à l'arrêt
+        {
+            auto& info = context.info;
+            return "l" + (context.song.isValid() ? context.song.getId() : juce::String())
+                       + "/" + juce::String (info.partIndex) + "/" + juce::String (info.beatInSong, 4);
+        }
 
         void paint (juce::Graphics& g) override
         {
@@ -247,6 +273,7 @@ namespace live
 
         void setInteractive (bool interactive) override   { setInterceptsMouseClicks (interactive, interactive); }
         void resized() override                           { button.setBounds (getLocalBounds()); }
+        juce::String frameKey() override                  { return "x"; }   // le bouton se redessine seul
 
     private:
         juce::TextButton button;
@@ -500,6 +527,12 @@ namespace live
             editor.setBounds (timeArea.reduced (juce::jmax (4, timeArea.getWidth() / 6), juce::jmax (2, timeArea.getHeight() / 8)));
         }
 
+        juce::String frameKey() override   // change une fois par seconde quand il tourne
+        {
+            return "c" + Countdown::format (countdown->getRemaining(), (bool) state[rc::layout::overtime])
+                       + (countdown->isRunning() ? "r" : "-") + (countdown->isAtStart() ? "s" : "-") + (editor.isVisible() ? "e" : "-");
+        }
+
         void paint (juce::Graphics& g) override
         {
             namespace L = rc::layout;
@@ -582,6 +615,18 @@ namespace live
     {
     public:
         using Widget::Widget;
+
+        juce::String frameKey() override
+        {
+            auto& info = context.info;
+            auto key = "s" + juce::String (info.setlistEntry) + "/" + juce::String (context.engine.getShow().getSetlistSize());
+
+            if ((bool) state[rc::layout::progress])   // barre de progression : environ 200 pas par chanson
+                key << "/" << (context.song.isValid() && context.song.getLengthInBeats() > 0.0
+                                   ? juce::roundToInt (200.0 * info.beatInSong / context.song.getLengthInBeats()) : 0);
+
+            return key;
+        }
 
         void paint (juce::Graphics& g) override
         {
@@ -854,6 +899,12 @@ namespace live
             }
 
             return r;
+        }
+
+        juce::String frameKey() override
+        {
+            auto reading = read (context.engine, state[rc::layout::node].toString(), state[rc::layout::param].toString());
+            return "v" + juce::String ((int) reading.found) + "/" + juce::String (reading.value, 4) + "/" + reading.text + "/" + reading.name;
         }
 
         void paint (juce::Graphics& g) override
@@ -1348,6 +1399,21 @@ namespace live
             render (g, state, context, getLocalBounds().toFloat(), screenScale * 1080.0f);
         }
 
+        juce::String frameKey() override   // texte une fois les variables remplacées, et ses couleurs
+        {
+            markup::Style base;
+            base.colour = rc::layout::colourOf (state[rc::layout::colour], juce::Colours::white);
+            auto text = markup::build (state[rc::layout::text].toString(), context, base, 1.0f);
+
+            juce::String key ("r");
+            key << text.getText();
+
+            for (int i = 0; i < text.getNumAttributes(); ++i)
+                key << "/" << juce::String::toHexString ((juce::int64) text.getAttribute (i).colour.getARGB());
+
+            return key;
+        }
+
         /** Dessine le texte d'un widget dans `area` (aussi pour l'aperçu de la fenêtre d'édition). */
         static void render (juce::Graphics& g, const juce::ValueTree& state, const Context& context,
                             juce::Rectangle<float> area, float screenHeight)
@@ -1577,7 +1643,25 @@ namespace live
         void tick()
         {
             context.update();
-            repaint();
+
+            // Seuls les widgets dont l'affichage a changé sont redessinés. Toutes les 30 images,
+            // tous le sont : modifications du show (noms de chansons…) que les résumés ignorent.
+            auto all = ++ticks % 30 == 0;
+
+            for (auto* f : frames)
+            {
+                if (! f->isVisible())
+                    continue;
+
+                auto& w = *f->widget;
+                auto key = w.frameKey();
+
+                if (all || key.isEmpty() || key != w.lastFrameKey)
+                {
+                    w.lastFrameKey = key;
+                    w.repaint();
+                }
+            }
         }
 
         void paint (juce::Graphics& g) override
@@ -1668,6 +1752,7 @@ namespace live
 
         Context context;
         const bool editing;
+        int ticks = 0;
         juce::ValueTree layoutTree;
         juce::OwnedArray<Frame> frames;
 

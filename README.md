@@ -382,6 +382,9 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
 - **Rack**: the project's node graph. It follows the current song: tracks of other songs and
   plugins switched off in this one are hidden along with their cables ("Show all" to see them all).
   The tracks of each song occupy the same area of the rack.
+  - **Performance mode** (checkbox in the rack's toolbar, remembered): turns off the rack
+    animations (cables, pads), which then cost nothing at all. Even without it, only the cables
+    that move are redrawn.
   - Nodes: the interface's audio and MIDI inputs / outputs (only the channels enabled in the
     Audio / MIDI tab appear), one node per timeline track, the click, the plugins.
   - **MIDI inputs / MIDI outputs**: one pin per MIDI device, named after it, plus a shared pin at

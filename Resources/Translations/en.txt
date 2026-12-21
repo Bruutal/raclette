@@ -382,6 +382,8 @@ countries: gb us au ca nz ie za in
 "Renommer" = "Rename"
 "Clic droit : ajouter  ·  molette : zoom  ·  clic molette : déplacer la vue  ·  glisser sur le fond : sélectionner (Maj / Ctrl : ajouter)  ·  Ctrl+D : dupliquer  ·  Suppr" = "Right-click: add  ·  wheel: zoom  ·  middle-click: move the view  ·  drag on the background: select (Shift / Ctrl: add)  ·  Ctrl+D: duplicate  ·  Del"
 "Tout afficher" = "Show all"
+"Mode performance" = "Performance mode"
+"Coupe les animations du rack (câbles, pads) pour soulager l'affichage pendant la lecture" = "Turns off the rack animations (cables, pads) to lighten the display during playback"
 "Affiche aussi les pistes des autres chansons et les plugins éteints dans celle-ci" = "Also shows tracks from other songs and plugins switched off in this one"
 "Cadrer" = "Frame"
 "Recadre la vue sur toutes les nodes affichées" = "Fits the view to all visible nodes"

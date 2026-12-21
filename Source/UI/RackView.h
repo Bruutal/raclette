@@ -82,7 +82,7 @@ private:
 
     juce::Label hintLabel;
     juce::TextButton addPluginButton, frameButton;
-    juce::ToggleButton showAllToggle;
+    juce::ToggleButton showAllToggle, performanceToggle;
     juce::Label songLabel;
     juce::SharedResourcePointer<rc::BlueprintLibrary> blueprints;   // partagée avec l'onglet Blueprints
     std::unique_ptr<SnapshotsPanel> snapshotsPanel;

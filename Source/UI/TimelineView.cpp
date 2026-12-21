@@ -1251,11 +1251,11 @@ void TimelineView::paintEvent (juce::Graphics& g, const Song& song, const AudioE
     auto geo = geometryOf (song, event);
     auto r = geo.bounds;
 
-    if (! r.intersects (getLaneArea().toFloat()))
+    if (! r.intersects (g.getClipBounds().toFloat()))   // hors de la zone redessinée (tête de lecture…)
         return;
 
     auto selected = event.getId() == selectedEventId;
-    auto missing  = ! event.getFile().existsAsFile();
+    auto missing  = isMissing (event.getFile());
     auto base     = missing ? missingColour : eventColour;
     auto outline  = selected ? juce::Colours::white : base.brighter (0.4f);
 
@@ -1368,7 +1368,7 @@ const midi::Content& TimelineView::contentOf (const MidiClip& clip)
 void TimelineView::paintMidiClip (juce::Graphics& g, const Song& song, const MidiClip& clip)
 {
     auto r = midiClipBounds (song, clip);
-    if (! r.intersects (getLaneArea().toFloat()))
+    if (! r.intersects (g.getClipBounds().toFloat()))
         return;
 
     auto selected = clip.getId() == selectedEventId;
@@ -1980,8 +1980,10 @@ void TimelineView::paintWaveform (juce::Graphics& g, const Song& song, const Aud
         auto x1 = beatToX (song.secondsToBeat (cuts[i]));
         auto x2 = beatToX (song.secondsToBeat (cuts[i + 1]));
 
+        // Seulement la partie à redessiner : la tête de lecture ne redessine qu'une bande étroite
         auto segment = juce::Rectangle<float>::leftTopRightBottom (x1, area.getY(), x2, area.getBottom())
-                           .getIntersection (getLaneArea().toFloat());
+                           .getIntersection (getLaneArea().toFloat())
+                           .getIntersection (g.getClipBounds().toFloat().expanded (1.0f, 0.0f));
 
         if (segment.getWidth() < 1.0f)
             continue;
@@ -2005,6 +2007,16 @@ void TimelineView::paintPlayhead (juce::Graphics& g)
     g.setColour (playheadColour);
     g.fillRect (lastPlayheadX - 0.5f, (float) toolbarHeight, 2.0f,
                 (float) (getHeight() - toolbarHeight - scrollBarHeight));
+}
+
+bool TimelineView::isMissing (const juce::File& file)
+{
+    auto key = file.getFullPathName();
+
+    if (auto it = missingFiles.find (key); it != missingFiles.end())
+        return it->second;
+
+    return missingFiles[key] = ! file.existsAsFile();
 }
 
 juce::AudioThumbnail* TimelineView::getThumbnail (const juce::File& file)
@@ -2857,8 +2869,28 @@ void TimelineView::timerCallback()
         refreshAll();
     }
 
+    if (! isShowing())   // autre onglet : rien à animer
+        return;
+
     for (auto* h : automationHeaders)
         h->updateValue();
+
+    // Fichiers absents : revérifiés toutes les 2 s (et non à chaque image)
+    if (++missingCheckTicks >= 60)
+    {
+        missingCheckTicks = 0;
+        auto changed = false;
+
+        for (auto& [path, missing] : missingFiles)
+        {
+            auto now = ! juce::File (path).existsAsFile();
+            changed = changed || now != missing;
+            missing = now;
+        }
+
+        if (changed)
+            repaint();
+    }
 
     // Tête de lecture
     auto info = engine.getPlayheadInfo();

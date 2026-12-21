@@ -534,7 +534,7 @@ public:
     explicit Canvas (RackView& o) : owner (o), engine (o.engine)
     {
         setWantsKeyboardFocus (true);
-        startTimerHz (30);   // animation des câbles
+        setAnimated (! app::performanceMode());   // animation des câbles
     }
 
     ~Canvas() override   { stopTimer(); }
@@ -626,6 +626,7 @@ public:
         RackConnection connection;
         Pin from, to;
         juce::Path path;
+        juce::Rectangle<float> area;   // emprise du trait, halo compris (redessins partiels)
     };
 
     /** Reconstruit la vue d'après le modèle et le moteur. */
@@ -665,6 +666,7 @@ public:
 
         // Câbles entre deux broches affichées
         cables.clear();
+        cableLevels.clear();
 
         for (int i = 0; i < show().getNumConnections(); ++i)
         {
@@ -673,7 +675,11 @@ public:
             auto to   = findPin (c.getDestNode(), c.getDestChannel(), true);
 
             if (from.has_value() && to.has_value())   // canal désactivé dans l'onglet Audio / MIDI : réapparaîtra
-                cables.push_back ({ c, *from, *to, cablePath (from->position, to->position) });
+            {
+                auto path = cablePath (from->position, to->position);
+                auto area = path.getBounds().expanded (8.0f);
+                cables.push_back ({ c, *from, *to, std::move (path), area });
+            }
         }
 
         if (selectedCable.isValid() && ! selectedCable.getParent().isValid())
@@ -695,14 +701,19 @@ public:
         g.fillAll (bg);
 
         {
+            // Zone à redessiner, en coordonnées du rack : l'animation des câbles ne redessine que
+            // les câbles actifs, on ne dessine donc que ce qui la touche.
+            auto dirty = g.getClipBounds().toFloat().transformedBy (worldToScreen().inverted());
+
             juce::Graphics::ScopedSaveState save (g);
             g.addTransform (worldToScreen());
 
-            paintGrid (g, bg);
-            paintCables (g);
+            paintGrid (g, bg, dirty);
+            paintCables (g, dirty);
 
             for (auto& v : views)
-                paintNode (g, v);
+                if (v.bounds.expanded (24.0f).intersects (dirty))   // ombre et cadre de sélection compris
+                    paintNode (g, v);
 
             // Câble en cours de création
             if (dragFrom.has_value())
@@ -1358,7 +1369,7 @@ private:
             (cable.from.isMidi() ? w.second : w.first) = true;
         }
 
-        auto anyActive = false;
+        juce::RectangleList<int> dirty;   // zones à redessiner (écran)
 
         for (auto& [nodeId, kinds] : wanted)
         {
@@ -1369,20 +1380,17 @@ private:
                 for (int ch = 0; ch < metering::OutputMeter::maxChannels; ++ch)
                 {
                     a.audio[ch] = juce::jmax (meter != nullptr ? levelFromPeak (meter->takePeak (ch)) : 0.0f, a.audio[ch] * decay);
-                    anyActive = anyActive || a.audio[ch] > 0.01f;
                 }
 
             if (kinds.second)
             {
                 a.midi = (meter != nullptr && meter->takeMidi()) ? 1.0f : a.midi * decay;
-                anyActive = anyActive || a.midi > 0.01f;
 
                 auto bits = meter != nullptr ? meter->takeExtraMidi() : 0u;
 
                 for (int k = 0; k < metering::OutputMeter::maxExtraMidi; ++k)
                 {
                     a.extraMidi[k] = (bits & (1u << (unsigned) k)) != 0 ? 1.0f : a.extraMidi[k] * decay;
-                    anyActive = anyActive || a.extraMidi[k] > 0.01f;
                 }
             }
         }
@@ -1397,6 +1405,8 @@ private:
             auto& seen = padHits[v.node.getId()];
             auto* launcher = dynamic_cast<rc::modules::SampleLauncherModule*> (engine.getProcessor (v.node.getId()));
 
+            auto before = flash;
+
             if (launcher != nullptr && launcher->getHitCount() != seen)
             {
                 seen = launcher->getHitCount();
@@ -1407,25 +1417,64 @@ private:
                 flash = flash > 0.02f ? flash * decay : 0.0f;
             }
 
-            anyActive = anyActive || flash > 0.0f;
+            if (flash > 0.0f || before > 0.0f)
+                dirty.add (screenArea (v.bounds.expanded (4.0f)));
         }
 
-        // On ne redessine que s'il y a du mouvement (ou pour éteindre le dernier)
-        if (anyActive || wasActive)
-            repaint();
+        // On ne redessine que les câbles qui bougent (ou qui viennent de s'éteindre)
+        if (cableLevels.size() != cables.size())
+            cableLevels.assign (cables.size(), 0.0f);
 
-        wasActive = anyActive;
+        for (size_t i = 0; i < cables.size(); ++i)
+        {
+            auto level = cableActivity (cables[i]);
+
+            if (level > 0.01f || cableLevels[i] > 0.01f)
+                dirty.add (screenArea (cables[i].area));
+
+            cableLevels[i] = level;
+        }
+
+        if (dirty.getNumRectangles() > 48)   // beaucoup de zones : un seul redessin coûte moins
+            repaint();
+        else
+            for (auto& r : dirty)
+                repaint (r);
     }
 
+    juce::Rectangle<int> screenArea (juce::Rectangle<float> world) const
+    {
+        return world.transformedBy (worldToScreen()).getSmallestIntegerContainer().expanded (2)
+                    .getIntersection (getLocalBounds());
+    }
+
+public:
+    /** Animations des câbles et des pads (coupées en mode performance : plus aucun relevé). */
+    void setAnimated (bool shouldAnimate)
+    {
+        if (shouldAnimate)
+        {
+            startTimerHz (30);
+            return;
+        }
+
+        stopTimer();
+        activity.clear();
+        padFlash.clear();
+        cableLevels.clear();
+        repaint();
+    }
+
+private:
+
     //==========================================================================
-    void paintGrid (juce::Graphics& g, juce::Colour bg)
+    void paintGrid (juce::Graphics& g, juce::Colour bg, juce::Rectangle<float> visible)
     {
         // Points tous les 24 (en coordonnées du rack), espacés davantage quand on dézoome.
         auto step = 24.0f;
         while (step * zoom < 14.0f)
             step *= 2.0f;
 
-        auto visible = getLocalBounds().toFloat().transformedBy (worldToScreen().inverted());
         auto dot = 1.5f / zoom;
 
         g.setColour (bg.brighter (0.15f));
@@ -1438,12 +1487,15 @@ private:
         g.fillRectList (dots);
     }
 
-    void paintCables (juce::Graphics& g)
+    void paintCables (juce::Graphics& g, juce::Rectangle<float> dirty)
     {
         auto now = juce::Time::getMillisecondCounterHiRes() * 0.001;
 
         for (auto& cable : cables)
         {
+            if (! cable.area.intersects (dirty))
+                continue;
+
             auto selected = cable.connection.state == selectedCable;
             auto colour = cable.connection.isMidi() ? midiCable : audioCable;
             auto level = cableActivity (cable);
@@ -1475,17 +1527,29 @@ private:
 
             // Impulsions qui circulent de la sortie vers l'entrée
             constexpr float spacing = 26.0f, speed = 70.0f;
-            auto length = cable.path.getLength();
             auto phase = (float) std::fmod (now * speed, (double) spacing);
             auto radius = 1.6f + 1.4f * level;
 
             g.setColour (colour.interpolatedWith (juce::Colours::white, 0.6f).withAlpha (0.25f + 0.75f * level));
 
-            for (auto d = phase; d < length; d += spacing)
+            // Un seul parcours du câble (getPointAlongPath repartirait du début à chaque impulsion)
+            juce::Path dots;
+            juce::PathFlatteningIterator it (cable.path);
+            auto travelled = 0.0f, next = phase;
+
+            while (it.next())
             {
-                auto p = cable.path.getPointAlongPath (d);
-                g.fillEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 2.0f).withCentre (p));
+                juce::Line<float> segment (it.x1, it.y1, it.x2, it.y2);
+                auto length = segment.getLength();
+
+                for (; next <= travelled + length; next += spacing)
+                    dots.addEllipse (juce::Rectangle<float> (radius * 2.0f, radius * 2.0f)
+                                         .withCentre (segment.getPointAlongLine (next - travelled)));
+
+                travelled += length;
             }
+
+            g.fillPath (dots);
         }
     }
 
@@ -1894,7 +1958,7 @@ private:
 
     // Activité des câbles (par node source)
     std::map<juce::String, NodeActivity> activity;
-    bool wasActive = false;
+    std::vector<float> cableLevels;   // niveau de chaque câble à la dernière image (même ordre que cables)
 
     // Touches de Sample launcher qui s'allument quand elles jouent (0..1)
     std::map<juce::String, float> padFlash;
@@ -1922,6 +1986,20 @@ RackView::RackView (ShowEngine& e) : engine (e)
     showAllToggle.setWantsKeyboardFocus (false);
     showAllToggle.onClick = [this] { canvas->rebuild(); };
 
+    performanceToggle.setButtonText (ui::text ("Mode performance"));
+    performanceToggle.setTooltip (ui::text ("Coupe les animations du rack (câbles, pads) pour soulager l'affichage pendant la lecture"));
+    performanceToggle.setWantsKeyboardFocus (false);
+    performanceToggle.setToggleState (app::performanceMode(), juce::dontSendNotification);
+    performanceToggle.onClick = [this]
+    {
+        auto on = performanceToggle.getToggleState();
+
+        if (auto* s = app::settings())
+            s->setValue (app::keys::performanceMode, on);
+
+        canvas->setAnimated (! on);
+    };
+
     songLabel.setColour (juce::Label::textColourId, findColour (juce::Label::textColourId).withAlpha (0.85f));
     songLabel.setJustificationType (juce::Justification::centredRight);
 
@@ -1946,6 +2024,7 @@ RackView::RackView (ShowEngine& e) : engine (e)
     addAndMakeVisible (addPluginButton);
     addAndMakeVisible (frameButton);
     addAndMakeVisible (showAllToggle);
+    addAndMakeVisible (performanceToggle);
     addAndMakeVisible (songLabel);
     addAndMakeVisible (*canvas);
     addAndMakeVisible (*snapshotsPanel);
@@ -2004,6 +2083,8 @@ void RackView::resized()
     frameButton.setBounds (top.removeFromLeft (70));
     top.removeFromLeft (16);
     showAllToggle.setBounds (top.removeFromRight (120));
+    top.removeFromRight (8);
+    performanceToggle.setBounds (top.removeFromRight (150));
     top.removeFromRight (8);
     songLabel.setBounds (top.removeFromRight (juce::jmin (260, top.getWidth() / 3)));
     top.removeFromRight (8);

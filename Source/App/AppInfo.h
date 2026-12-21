@@ -51,6 +51,7 @@ namespace app
         inline const char* const layoutsFolder           = "layoutsFolder";
         inline const char* const reopenLastShow          = "reopenLastShow";
         inline const char* const accentColour            = "accentColour";
+        inline const char* const performanceMode         = "performanceMode";
     }
 
     /** Dossier réglé sous `key`, ou `fallback` (pas de réglage, ou disque absent). */
@@ -107,4 +108,7 @@ namespace app
     inline juce::File layoutsFolder()             { return folderSetting (keys::layoutsFolder, defaultLayoutsFolder()); }
 
     inline bool reopenLastShow()                  { return boolSetting (keys::reopenLastShow, true); }
+
+    /** Mode performance : animations du rack (câbles, pads) coupées pour soulager l'affichage. */
+    inline bool performanceMode()                 { return boolSetting (keys::performanceMode, false); }
 }
