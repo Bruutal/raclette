@@ -628,6 +628,9 @@ disque rattrape.
   compilation, puis « Déboguer avec Natif uniquement ». Tous les plantages ne sont pas rattrapables
   (corruption du tas, plugins qui posent leur propre gestionnaire).
 
+- Certains plugins (Vital, par exemple) déclarent leur sortie audio inactive par défaut : Raclette
+  active leur bus principal au chargement. Les bus secondaires inactifs (sidechain, sorties
+  multiples) restent inactifs.
 - Au premier lancement de cette version, les réglages audio sont à refaire une fois
   (ils étaient auparavant stockés par Tracktion).
 - Scan des plugins **hors processus** : chaque fichier est examiné par une copie de l'application

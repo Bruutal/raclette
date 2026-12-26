@@ -21,6 +21,26 @@ namespace
     constexpr double preloadSeconds = 1.5;   // gardées en mémoire à chaque point de saut d'un événement audio
 
     float dbToGain (double db)   { return juce::Decibels::decibelsToGain ((float) db, -60.0f); }
+
+    /** Certains plugins (Vital…) déclarent leur bus audio principal inactif par défaut : JUCE les
+        charge alors sans aucun canal. On active le bus principal d'un sens qui n'a aucun canal
+        (entrée : effets seulement, celle d'un instrument est en général un sidechain).
+        À appeler avant prepareToPlay ; un refus du plugin laisse sa disposition d'origine. */
+    void enableMainBuses (juce::AudioPluginInstance& plugin, bool isInstrument)
+    {
+        for (auto isInput : { false, true })
+        {
+            auto channels = isInput ? plugin.getTotalNumInputChannels() : plugin.getTotalNumOutputChannels();
+            auto* bus = plugin.getBus (isInput, 0);
+
+            if (channels > 0 || bus == nullptr || (isInput && isInstrument))
+                continue;
+
+            auto layout = plugin.getBusesLayout();
+            (isInput ? layout.inputBuses : layout.outputBuses).getReference (0) = bus->getLastEnabledLayout();
+            plugin.setBusesLayout (layout);
+        }
+    }
 }
 
 //==============================================================================
@@ -2700,6 +2720,8 @@ std::unique_ptr<juce::AudioProcessor> ShowEngine::createProcessor (const RackNod
         nodeErrors[node.getId()] = error.isNotEmpty() ? error : juce::String (rc::tr ("Plugin introuvable"));
         return {};
     }
+
+    enableMainBuses (*instance, description.isInstrument);
 
     // Réglages enregistrés dans le projet
     juce::MemoryBlock data;

@@ -605,6 +605,9 @@ produce a few milliseconds of silence while the disk catches up.
   then "Debug with Native Only". Not every crash can be caught (heap corruption, plugins that
   install their own handler).
 
+- Some plugins (Vital, for example) declare their audio output as inactive by default: Raclette
+  enables their main bus when loading them. Inactive secondary buses (sidechain, multiple outputs)
+  stay inactive.
 - On the first launch of this version, the audio settings have to be set once more (they used to
   be stored by Tracktion).
 - **Out-of-process** plugin scan: each file is checked by a copy of the application started
