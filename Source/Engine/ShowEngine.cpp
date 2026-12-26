@@ -2219,13 +2219,14 @@ void ShowEngine::syncNodeParameters()
 
 void ShowEngine::syncSampleLauncher (const RackNode& node, modules::SampleLauncherModule& launcher)
 {
-    // Ne recharge que si la liste a changé (fichier, plage de vélocité, gain)
+    // Ne recharge que si la liste a changé (fichier, plage de vélocité, gain, décalage, enveloppe)
     juce::String signature;
     for (int i = 0; i < node.getNumSamples(); ++i)
     {
         auto slot = node.getSample (i);
         signature << slot.file.getFullPathName() << "|" << slot.velocityLow << "|" << slot.velocityHigh
-                  << "|" << slot.gainDb << "|" << slot.file.getLastModificationTime().toMilliseconds() << "\n";
+                  << "|" << slot.gainDb << "|" << slot.offset << "|" << slot.state[ids::envelope].toString().replaceCharacter ('\n', ';')
+                  << "|" << slot.file.getLastModificationTime().toMilliseconds() << "\n";
     }
 
     if (signature == launcher.loadedSignature)
@@ -2267,6 +2268,11 @@ void ShowEngine::syncSampleLauncher (const RackNode& node, modules::SampleLaunch
         layer.velocityLow = juce::jmin (slot.velocityLow, slot.velocityHigh);
         layer.velocityHigh = juce::jmax (slot.velocityLow, slot.velocityHigh);
         layer.gain = dbToGain (slot.gainDb);
+        layer.offsetSeconds = slot.offset;
+
+        for (auto& point : slot.envelope)
+            layer.envelope.push_back ({ point.beat * audioData->sampleRate, juce::jlimit (0.0f, 1.0f, point.value) });
+
         layers.push_back (std::move (layer));
     }
 
@@ -2287,6 +2293,12 @@ juce::File ShowEngine::getSamplesFolder() const
 bool ShowEngine::isAudioFile (const juce::File& file)
 {
     return file.existsAsFile() && formatManager.findFormatForFileExtension (file.getFileExtension()) != nullptr;
+}
+
+std::shared_ptr<const modules::SampleAudio> ShowEngine::getDecodedSample (const juce::File& file) const
+{
+    auto it = decodedSamples.find (file.getFullPathName());
+    return it != decodedSamples.end() ? it->second : nullptr;
 }
 
 juce::File ShowEngine::importSample (const juce::File& source)

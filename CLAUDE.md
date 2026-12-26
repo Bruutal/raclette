@@ -67,5 +67,6 @@ et macOS Apple Silicon (preset `macos`). Le README décrit toutes les fonctions 
   ConsoleView, LfoView, BlueprintsView, PreferencesView, LiveView
   (rendu du layout actif), LiveWidgets (widgets, surface), LiveLayoutEditor (éditeur de layouts),
   LiveTextEditor (texte à balises et variables), éditeurs de modules
-  (dont SampleLauncherEditor), NodeColours (couleurs des nodes, sélecteur).
+  (dont SampleLauncherEditor ; SampleWaveEditor : décalage et enveloppe d'un sample), ParameterText
+  (valeur de paramètre saisie au clavier), Dialogs (askForText, askForValues), NodeColours (couleurs des nodes, sélecteur).
 - `Tests` : tests C++ purs (MusicalTime), sans JUCE.

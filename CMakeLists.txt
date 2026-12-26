@@ -197,6 +197,8 @@ set(RACLETTE_SOURCES
     Source/UI/MacroEditor.h
     Source/UI/RecorderEditor.h
     Source/UI/SampleLauncherEditor.h
+    Source/UI/SampleWaveEditor.h
+    Source/UI/ParameterText.h
     Source/UI/NodeColours.h
     Source/UI/AudioSettingsView.h
     Source/UI/PluginsView.h)

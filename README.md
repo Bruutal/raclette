@@ -213,7 +213,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - **Automation** ("+ Automation"): one lane per parameter, under the tracks, specific to each
     song. Any rack parameter: plugins ("Last touched" at the top of the list), modules, track
     volume / mute, click, bypass. Double-click to add a point, drag to move it (snapping, Alt to
-    bypass it), double-click or right-click to delete it. Linear interpolation, value held before
+    bypass it), double-click a point to type its value (in the parameter's unit: `-6 dB`,
+    `1.2 kHz`, `On`…), right-click to delete it. Linear interpolation, value held before
     the first and after the last point. The header shows the current value and can disable the
     lane. During playback, automation takes precedence over snapshots; but it only writes the
     parameter while the curve moves: on a flat stretch, it stays adjustable by hand or via MIDI.
@@ -369,6 +370,12 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - Several samples per pad, each with its own **velocity range** (and gain): a note plays every
     sample whose range contains its velocity (stacked layers, or one layer per dynamic). A velocity
     map shows the ranges and the last velocity played.
+  - **Editing a sample** (pencil button): its waveform, on an axis that starts at the note. Drag
+    the sound to **shift** it (or the "Offset" field, in ms): to the right, it starts later; to the
+    left, its beginning is skipped. Volume **envelope** (0 to 100%): double-click to add a point,
+    drag to move it, double-click a point to type its position and value, right-click to delete it.
+    Wheel: scroll; Ctrl/Cmd + wheel: zoom. The file is never modified; everything can be undone.
+    An edit cuts the pad's sounds that are playing.
   - Settings (parameters: MIDI learn, snapshots, automation): note, channel, volume, velocity
     controls volume, note-off stops the sound (otherwise the sample plays to the end), single voice.
   - **Drag and drop**: files dropped on the pad (in the rack or in the module's window) are added

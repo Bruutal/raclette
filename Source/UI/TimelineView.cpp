@@ -3,6 +3,7 @@
 #include "MidiLearnView.h"
 #include "MidiImport.h"
 #include "Dialogs.h"
+#include "ParameterText.h"
 #include "Strings.h"
 #include "Theme.h"
 #include "Icons.h"
@@ -1776,21 +1777,67 @@ bool TimelineView::automationDoubleClick (const juce::MouseEvent& e)
     }
 
     auto points = lane.getPoints();
-    beginEdit();
+    dragMode = DragMode::none;
 
     if (auto point = automationPointAt (index, points, e.position); point >= 0)
     {
-        points.erase (points.begin() + point);
-    }
-    else
-    {
-        auto beat = juce::jlimit (0.0, song.getLengthInBeats(), snapBeat (song, xToBeat (e.position.x), e.mods));
-        points.push_back ({ beat, automationYToValue (index, e.position.y) });
+        askAutomationValue (lane.getId(), point);
+        repaint();
+        return true;
     }
 
-    dragMode = DragMode::none;
+    beginEdit();
+    auto beat = juce::jlimit (0.0, song.getLengthInBeats(), snapBeat (song, xToBeat (e.position.x), e.mods));
+    points.push_back ({ beat, automationYToValue (index, e.position.y) });
     lane.setPoints (points);
     return true;
+}
+
+/** Valeur d'un point saisie au clavier, dans l'unité du paramètre (en % si la node est absente). */
+void TimelineView::askAutomationValue (const juce::String& laneId, int pointIndex)
+{
+    auto songId = currentSong().getId();
+    auto lane = currentSong().getAutomationLaneById (laneId);
+    auto points = lane.getPoints();
+
+    if (! juce::isPositiveAndBelow (pointIndex, (int) points.size()))
+        return;
+
+    auto original = points[(size_t) pointIndex];
+    auto* parameter = automationParameter (lane);
+    auto textOf = [parameter] (float v)
+    {
+        return parameter != nullptr ? ui::parameterText::of (*parameter, v) : juce::String (v * 100.0f, 1) + " %";
+    };
+
+    ui::askForValues (nameDialog, automationTitle (lane),
+                      ui::text ("De ") + textOf (0.0f) + ui::text (" à ") + textOf (1.0f),
+                      { { ui::text ("Valeur"), textOf (original.value) } },
+                      [this, songId, laneId, pointIndex, original] (const juce::StringArray& values)
+    {
+        // La boîte est modale, mais une macro ou une annulation a pu changer la courbe
+        auto l = show().getSongById (songId).getAutomationLaneById (laneId);
+        auto current = l.isValid() ? l.getPoints() : std::vector<automation::Point>();
+
+        if (! juce::isPositiveAndBelow (pointIndex, (int) current.size())
+             || ! juce::exactlyEqual (current[(size_t) pointIndex].beat, original.beat))
+            return true;
+
+        auto value = -1.0f;
+
+        if (auto* p = automationParameter (l))
+            value = ui::parameterText::find (*p, values[0]);
+        else if (double percent = 0.0; ui::parameterText::parseNumber (values[0], percent))
+            value = juce::jlimit (0.0f, 1.0f, (float) (percent / 100.0));
+
+        if (value < 0.0f)
+            return false;
+
+        current[(size_t) pointIndex].value = value;
+        beginEdit();
+        l.setPoints (current);
+        return true;
+    });
 }
 
 void TimelineView::addAutomationLane (const juce::String& nodeId, const juce::String& paramId)

@@ -431,6 +431,26 @@ countries: gb us au ca nz ie za in
 "Retirer ce sample (le fichier reste sur le disque)" = "Remove this sample (the file stays on disk)"
 "  (introuvable)" = "  (not found)"
 "Ajouter des samples" = "Add samples"
+"à" = "to"
+"Décalage et enveloppe" = "Offset and envelope"
+"Liste des samples" = "Sample list"
+"Dézoomer" = "Zoom out"
+"Zoomer" = "Zoom in"
+"Voir tout le sample" = "Show the whole sample"
+"Décalage" = "Offset"
+"Positif : le son part après la note. Négatif : son début est sauté." = "Positive: the sound starts after the note. Negative: its beginning is skipped."
+"Remettre à 0" = "Reset to 0"
+"Effacer l'enveloppe" = "Clear envelope"
+"Glisser le son : le décaler   ·   Enveloppe : double-clic pour ajouter un point ou saisir sa valeur, clic droit pour le supprimer   ·   Ctrl/Cmd + molette : zoom" = "Drag the sound: shift it   ·   Envelope: double-click to add a point or type its value, right-click to delete it   ·   Ctrl/Cmd + wheel: zoom"
+"Fichier introuvable ou illisible" = "File not found or unreadable"
+"Point de l'enveloppe" = "Envelope point"
+"Position (ms)" = "Position (ms)"
+"Volume (%)" = "Volume (%)"
+
+// --- Saisie d'une valeur (point d'automation, point d'enveloppe) ------------
+"De " = "From "
+" à " = " to "
+"Valeur non reconnue" = "Value not recognised"
 "Copie impossible dans " = "Could not copy into "
 
 // --- Raccourcis -----------------------------------------------------------

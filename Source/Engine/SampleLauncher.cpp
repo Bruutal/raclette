@@ -27,6 +27,7 @@ namespace rc::modules
     {
         currentRate = sampleRate > 0.0 ? sampleRate : 48000.0;
         fadeSamples = juce::jmax (1, (int) (currentRate * 0.005));   // 5 ms : arrêt sans clic
+        fadeInSamples = juce::jmax (1, (int) (currentRate * 0.001));   // 1 ms : l'attaque reste nette
         masterGain.reset (currentRate, 0.02);
         masterGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (volume->get(), -60.0f));
     }
@@ -57,6 +58,10 @@ namespace rc::modules
                  || layer.audio == nullptr || layer.audio->buffer.getNumSamples() == 0)
                 continue;
 
+            auto startPosition = -layer.offsetSeconds * layer.audio->sampleRate;
+            if (startPosition >= (double) layer.audio->buffer.getNumSamples())
+                continue;   // tout le son est avant le coup
+
             // Voix libre, sinon la plus ancienne
             auto index = numVoices;
 
@@ -74,7 +79,9 @@ namespace rc::modules
 
             auto& voice = voices[index];
             voice.layer = &layer;
-            voice.position = 0.0;
+            voice.position = startPosition;
+            voice.envelopeIndex = 0;
+            voice.fadeInLeft = startPosition > 0.0 ? fadeInSamples : 0;
             voice.step = layer.audio->sampleRate / currentRate;
             voice.gain = layer.gain * velocityGain;
             voice.fadeLeft = -1;
@@ -112,8 +119,23 @@ namespace rc::modules
             auto* src1 = source.getNumChannels() > 1 ? source.getReadPointer (1) : src0;
             auto finished = false;
 
+            auto& envelope = voice.layer->envelope;
+            auto envelopeSize = (int) envelope.size();
+
             for (int i = 0; i < count; ++i)
             {
+                if (voice.position < 0.0)   // son décalé vers la droite : pas encore commencé
+                {
+                    if (voice.fadeLeft >= 0)    // arrêté avant d'avoir commencé
+                    {
+                        finished = true;
+                        break;
+                    }
+
+                    voice.position += voice.step;
+                    continue;
+                }
+
                 auto index = (int) voice.position;
 
                 if (index >= length)
@@ -129,6 +151,40 @@ namespace rc::modules
                 auto r = src1[index] + frac * (src1[next] - src1[index]);
 
                 auto gain = voice.gain;
+
+                if (envelopeSize > 0)
+                {
+                    while (voice.envelopeIndex < envelopeSize && envelope[(size_t) voice.envelopeIndex].position <= voice.position)
+                        ++voice.envelopeIndex;
+
+                    auto k = voice.envelopeIndex;
+
+                    if (k == envelopeSize)
+                    {
+                        auto last = envelope.back().gain;
+
+                        if (last <= 0.0f)   // silence jusqu'au bout : la voix est libérée
+                        {
+                            finished = true;
+                            break;
+                        }
+
+                        gain *= last;
+                    }
+                    else if (k == 0)
+                    {
+                        gain *= envelope.front().gain;
+                    }
+                    else
+                    {
+                        auto& a = envelope[(size_t) k - 1];
+                        auto& b = envelope[(size_t) k];
+                        gain *= a.gain + (b.gain - a.gain) * (float) ((voice.position - a.position) / (b.position - a.position));
+                    }
+                }
+
+                if (voice.fadeInLeft > 0)
+                    gain *= 1.0f - (float) voice.fadeInLeft-- / (float) fadeInSamples;
 
                 if (voice.fadeLeft >= 0)
                 {

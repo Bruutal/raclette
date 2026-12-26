@@ -4,6 +4,8 @@
 #include "../Engine/ShowEngine.h"
 #include "../Engine/SampleLauncher.h"
 #include "NodeColours.h"
+#include "Icons.h"
+#include "SampleWaveEditor.h"
 #include "Strings.h"
 #include "Theme.h"
 
@@ -65,7 +67,8 @@ namespace ui
 /**
     Éditeur d'un Sample launcher : la touche (cliquer : jouer, plus fort en haut ; y glisser des
     fichiers : les ajouter), son texte et sa couleur, les réglages (paramètres du module) et la
-    liste des samples avec leur plage de vélocité et leur gain.
+    liste des samples avec leur plage de vélocité et leur gain. Le crayon d'un sample remplace la
+    liste par sa forme d'onde (SampleWaveEditor : décalage et enveloppe).
 
     Les samples, le texte et la couleur sont dans le modèle (annulables, enregistrés avec le
     projet). Les fichiers ajoutés sont copiés dans le dossier des samples, sans doublon.
@@ -131,6 +134,14 @@ public:
         samplesHint.setFont (juce::Font (juce::FontOptions (12.0f)));
         samplesHint.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.55f));
         samplesHint.setJustificationType (juce::Justification::topLeft);
+
+        waveEditor.onClose = [this] { showWaveEditor ({}); };
+        waveEditor.onPlay = [this]
+        {
+            if (auto index = waveEditor.sampleIndex(); juce::isPositiveAndBelow (index, rows.size()))
+                rows[index]->play.triggerClick();
+        };
+        addChildComponent (waveEditor);
 
         velocityMap.owner = this;
         listViewport.setViewedComponent (&listContent, false);
@@ -225,6 +236,7 @@ public:
 
         // En bas : les samples
         r.removeFromTop (10);
+        waveEditor.setBounds (r);
         auto header = r.removeFromTop (26);
         samplesLabel.setBounds (header.removeFromLeft (90));
         addButton.setBounds (header.removeFromRight (110));
@@ -386,7 +398,7 @@ private:
 
             rangeLabel.setText (ui::text ("Vélocité"), juce::dontSendNotification);
             rangeLabel.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.6f));
-            toLabel.setText ("à", juce::dontSendNotification);
+            toLabel.setText (ui::text ("à"), juce::dontSendNotification);
             toLabel.setColour (juce::Label::textColourId, juce::Colours::white.withAlpha (0.6f));
             addAndMakeVisible (rangeLabel);
             addAndMakeVisible (toLabel);
@@ -410,6 +422,11 @@ private:
             play.setTooltip (ui::text ("Écouter (vélocité au milieu de la plage)"));
             play.onClick = [this] { owner.module.preview (juce::jmax (1, ((int) low.getValue() + (int) high.getValue()) / 2)); };
             addAndMakeVisible (play);
+
+            ui::icons::set (edit, "pencil");
+            edit.setTooltip (ui::text ("Décalage et enveloppe"));
+            edit.onClick = [this] { owner.showWaveEditor (owner.node().getSample (index).state[rc::ids::id].toString()); };
+            addAndMakeVisible (edit);
 
             remove.setButtonText (ui::text ("✕"));
             remove.setTooltip (ui::text ("Retirer ce sample (le fichier reste sur le disque)"));
@@ -450,6 +467,8 @@ private:
             remove.setBounds (r.removeFromRight (30));
             r.removeFromRight (4);
             play.setBounds (r.removeFromRight (30));
+            r.removeFromRight (4);
+            edit.setBounds (r.removeFromRight (30));
             r.removeFromRight (8);
             gain.setBounds (r.removeFromRight (120));
             r.removeFromRight (10);
@@ -480,11 +499,23 @@ private:
         const int index;
         juce::Label name, rangeLabel, toLabel;
         juce::Slider low, high, gain;
-        juce::TextButton play, remove;
+        juce::TextButton edit, play, remove;
         bool updating = false, dragging = false;
     };
 
     //==========================================================================
+    /** Montre l'édition d'un sample à la place de la liste ; identifiant vide : retour à la liste. */
+    void showWaveEditor (const juce::String& sampleId)
+    {
+        waveEditor.setSampleId (sampleId);
+        auto editing = sampleId.isNotEmpty() && waveEditor.refresh (ui::nodeColours::of (node()));
+
+        waveEditor.setVisible (editing);
+
+        for (auto* c : std::initializer_list<juce::Component*> { &samplesLabel, &addButton, &samplesHint, &velocityMap, &listViewport })
+            c->setVisible (! editing);
+    }
+
     juce::String padText()
     {
         if (auto label = node().getPadLabel(); label.isNotEmpty())
@@ -585,6 +616,9 @@ private:
                 r->update();
         }
 
+        if (waveEditor.isVisible() && ! waveEditor.refresh (ui::nodeColours::of (n)))
+            showWaveEditor ({});   // sample retiré (annulation)
+
         pad.repaint();
         velocityMap.repaint();
     }
@@ -650,6 +684,7 @@ private:
     juce::Viewport listViewport;
     juce::Component listContent;
     juce::OwnedArray<SampleRow> rows;
+    ui::SampleWaveEditor waveEditor { engine, nodeId };
 
     // Liaisons aux paramètres : détruites avant les contrôles (voir le destructeur)
     std::unique_ptr<juce::SliderParameterAttachment> noteAttachment, volumeAttachment;

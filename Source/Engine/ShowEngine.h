@@ -249,6 +249,9 @@ public:
     /** Fichier audio lisible (WAV, MP3, AIFF, FLAC…) ? */
     bool isAudioFile (const juce::File&);
 
+    /** Sample déjà décodé pour un Sample launcher (forme d'onde de l'éditeur), nullptr sinon. */
+    std::shared_ptr<const rc::modules::SampleAudio> getDecodedSample (const juce::File&) const;
+
     // --- Macros ---------------------------------------------------------------------
     /** Exécute la macro (module Macro) maintenant. */
     void runMacro (const juce::String& nodeId, Source = Source::interface);

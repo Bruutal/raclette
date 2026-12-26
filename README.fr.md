@@ -220,7 +220,8 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - **Automation** (« + Automation ») : une ligne par paramètre, sous les pistes, propre à chaque
     chanson. N'importe quel paramètre du rack : plugins (avec « Dernier touché » en tête de liste),
     modules, volume / mute des pistes, clic, bypass. Double-clic pour ajouter un point, glisser
-    pour le déplacer (magnétisme, Alt pour s'en passer), double-clic ou clic droit pour le
+    pour le déplacer (magnétisme, Alt pour s'en passer), double-clic sur un point pour saisir sa
+    valeur au clavier (dans l'unité du paramètre : `-6 dB`, `1.2 kHz`, `On`…), clic droit pour le
     supprimer. Interpolation linéaire, valeur tenue avant le premier et après le dernier point.
     L'en-tête montre la valeur en cours et permet de désactiver la ligne.
     En lecture, l'automation l'emporte sur les snapshots ; mais elle n'écrit le paramètre que
@@ -385,6 +386,12 @@ set(APP_ICON    "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icon.png")
   - Plusieurs samples par touche, chacun avec sa **plage de vélocité** (et son gain) : une note joue
     tous ceux dont la plage contient sa vélocité (couches superposées, ou une couche par nuance).
     Une carte des vélocités montre les plages et la dernière vélocité jouée.
+  - **Édition d'un sample** (bouton crayon) : sa forme d'onde, sur un axe qui part de la note.
+    Glisser le son le **décale** (ou champ « Décalage », en ms) : à droite, il part plus tard ; à
+    gauche, son début est sauté. **Enveloppe** de volume (0 à 100 %) : double-clic pour ajouter un
+    point, glisser pour le déplacer, double-clic sur un point pour saisir sa position et sa valeur,
+    clic droit pour le supprimer. Molette : défiler ; Ctrl/Cmd + molette : zoom. Le fichier n'est
+    jamais modifié ; tout est annulable. Une modification coupe les sons en cours de la touche.
   - Réglages (paramètres : MIDI learn, snapshots, automation) : note, canal, volume, volume selon
     la vélocité, note-off qui arrête le son (sinon le sample joue jusqu'au bout), une seule voix.
   - **Glisser-déposer** : des fichiers lâchés sur la touche (dans le rack ou dans la fenêtre du

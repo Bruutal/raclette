@@ -1331,6 +1331,8 @@ namespace rc
                 slot.velocityLow = juce::jlimit (0, 127, (int) child.getProperty (ids::velocityLow, 1));
                 slot.velocityHigh = juce::jlimit (0, 127, (int) child.getProperty (ids::velocityHigh, 127));
                 slot.gainDb = child.getProperty (ids::gainDb, 0.0);
+                slot.offset = child.getProperty (ids::sampleOffset, 0.0);
+                slot.envelope = automation::fromString (child[ids::envelope].toString());
                 return slot;
             }
         }
@@ -1368,6 +1370,24 @@ namespace rc
     {
         if (auto slot = getSample (index); slot.state.isValid())
             slot.state.setProperty (ids::gainDb, juce::jlimit (-60.0, 12.0, gainDb), undo);
+    }
+
+    void RackNode::setSampleOffset (int index, double seconds)
+    {
+        if (auto slot = getSample (index); slot.state.isValid())
+            slot.state.setProperty (ids::sampleOffset, juce::jlimit (-600.0, 10.0, seconds), undo);
+    }
+
+    void RackNode::setSampleEnvelope (int index, const std::vector<automation::Point>& points)
+    {
+        auto slot = getSample (index);
+        if (! slot.state.isValid())
+            return;
+
+        if (points.empty())
+            slot.state.removeProperty (ids::envelope, undo);
+        else
+            slot.state.setProperty (ids::envelope, automation::toString (points), undo);
     }
 
     juce::String RackNode::getPinName (bool isInput, const juce::String& key) const

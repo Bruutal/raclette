@@ -152,4 +152,6 @@ namespace rc::ids
     inline const juce::Identifier hwPorts        ("hwPorts");
     inline const juce::Identifier velocityLow    ("velocityLow");
     inline const juce::Identifier velocityHigh   ("velocityHigh");
+    inline const juce::Identifier sampleOffset   ("sampleOffset");
+    inline const juce::Identifier envelope       ("envelope");
 }

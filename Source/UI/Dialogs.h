@@ -35,4 +35,52 @@ namespace ui
                 onOk (text);
         }), false);
     }
+
+    /** Boîte de saisie d'une ou plusieurs valeurs (OK / Annuler), non bloquante, même principe.
+
+        onOk renvoie false si la saisie n'est pas comprise : la boîte le dit et reste ouverte. */
+    inline void askForValues (std::unique_ptr<juce::AlertWindow>& holder,
+                              const juce::String& title, const juce::String& message,
+                              const std::vector<std::pair<juce::String, juce::String>>& fields,   // nom, valeur
+                              std::function<bool (const juce::StringArray&)> onOk)
+    {
+        holder = std::make_unique<juce::AlertWindow> (title, message, juce::MessageBoxIconType::NoIcon);
+
+        for (size_t i = 0; i < fields.size(); ++i)
+            holder->addTextEditor ("field" + juce::String (i), fields[i].second, fields[i].first);
+
+        holder->addButton ("OK", 1);
+        holder->addButton (ui::text ("Annuler"), 0, juce::KeyPress (juce::KeyPress::escapeKey));
+
+        juce::Component::SafePointer<juce::AlertWindow> window (holder.get());
+        auto count = (int) fields.size();
+
+        // OK (ou Entrée) : ne ferme la boîte que si la saisie est comprise
+        auto confirm = [window, count, message, onOk]
+        {
+            if (window == nullptr)
+                return;
+
+            juce::StringArray values;
+            for (int i = 0; i < count; ++i)
+                values.add (window->getTextEditorContents ("field" + juce::String (i)).trim());
+
+            if (onOk == nullptr || onOk (values))
+                window->exitModalState (0);
+            else
+                window->setMessage ((message.isNotEmpty() ? message + "\n\n" : juce::String()) + ui::text ("Valeur non reconnue"));
+        };
+
+        holder->getButton (0)->onClick = confirm;
+
+        for (int i = 0; i < count; ++i)
+            if (auto* editor = holder->getTextEditor ("field" + juce::String (i)))
+                editor->onReturnKey = confirm;
+
+        holder->enterModalState (true, juce::ModalCallbackFunction::create ([window] (int)
+        {
+            if (window != nullptr)
+                window->setVisible (false);
+        }), false);
+    }
 }

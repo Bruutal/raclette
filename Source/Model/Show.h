@@ -76,7 +76,7 @@
                               [modMidiInputs]  nombre d'entrées MIDI (autant de sorties MIDI)
                Modules hardware : [hwPorts]   ports montés, un par ligne (doublons permis)
                Sample launcher : [padLabel]    texte de la touche (vide : la note)
-                 SAMPLE id file velocityLow velocityHigh gainDb   un sample, sa plage de vélocité
+                 SAMPLE id file velocityLow velocityHigh gainDb [sampleOffset] [envelope]   un sample, sa plage de vélocité
                  ACTION kind a b c d     action exécutée dans l'ordre (voir Engine/Macros.h)
                inputNames / outputNames : lignes « clé<TAB>nom ». Clé = numéro d'entrée / sortie
                pour un module, nom du canal physique pour les entrées / sorties de l'interface
@@ -670,6 +670,13 @@ namespace rc
             juce::File file;
             int velocityLow = 1, velocityHigh = 127;
             double gainDb = 0.0;
+
+            /** Décalage en secondes : > 0, le son part après le coup ; < 0, son début est sauté. */
+            double offset = 0.0;
+
+            /** Enveloppe de volume : `beat` = secondes depuis le début du fichier (elle suit donc
+                le son quand on le décale), valeur 0..1. Vide : 100 % partout. */
+            std::vector<automation::Point> envelope;
         };
 
         juce::String getPadLabel() const  { return state[ids::padLabel]; }
@@ -680,6 +687,8 @@ namespace rc
         void removeSample (int index);
         void setSampleRange (int index, int velocityLow, int velocityHigh);
         void setSampleGain (int index, double gainDb);
+        void setSampleOffset (int index, double seconds);
+        void setSampleEnvelope (int index, const std::vector<automation::Point>&);
 
         /** Nom donné à une entrée / sortie (vide : nom par défaut). */
         juce::String getPinName (bool isInput, const juce::String& key) const;

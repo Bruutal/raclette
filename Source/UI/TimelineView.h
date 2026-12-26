@@ -25,7 +25,8 @@
       - Automation (sous les pistes, une ligne par paramètre, propre à chaque chanson) :
           « + Automation »            choisir une node du rack puis un paramètre,
                                       ou « Appels de snapshot » (une ligne dédiée aux snapshots)
-          double-clic                 ajouter un point ; double-clic / clic droit sur un point : le supprimer
+          double-clic                 ajouter un point ; sur un point : saisir sa valeur
+          clic droit sur un point     le supprimer
           glisser un point            le déplacer (temps, avec magnétisme, et valeur)
           en-tête                     activer / désactiver la ligne ; clic droit : effacer, supprimer
       - Événements audio :
@@ -150,6 +151,7 @@ private:
     void  addAutomationLane (const juce::String& nodeId, const juce::String& paramId);
     bool  automationMouseDown (const juce::MouseEvent&);
     bool  automationDoubleClick (const juce::MouseEvent&);
+    void  askAutomationValue (const juce::String& laneId, int pointIndex);
     juce::String nodeTitle (const rc::RackNode&);
     juce::String automationTitle (const rc::AutomationLane&);
     juce::AudioProcessorParameter* automationParameter (const rc::AutomationLane&);
